@@ -1,0 +1,116 @@
+x-api-environment: &api-environment
+  ASPNETCORE_ENVIRONMENT: Production
+  ASPNETCORE_HTTPS_PORT: '443'
+  DOTNET_ENVIRONMENT: Production
+  Demo__Enabled: 'false'
+  ConnectionStrings__Aeon: Host=postgres;Database=aeon;Username=aeon;Password=${AEON_DB_PASSWORD:?Set AEON_DB_PASSWORD}
+  Jwt__Key: ${AEON_JWT_KEY:-}
+  Smtp__Host: ${AEON_SMTP_HOST:-}
+  Smtp__From: ${AEON_SMTP_FROM:-}
+  Smtp__User: ${AEON_SMTP_USER:-}
+  Smtp__Password: ${AEON_SMTP_PASSWORD:-}
+  Smtp__Port: ${AEON_SMTP_PORT:-587}
+  Ethereum__Origin: ${AEON_ORIGIN:-https://localhost}
+  Evm__RpcUrls__ETH_SEPOLIA: ${AEON_RPC_SEPOLIA:-}
+  Evm__RpcUrls__POLYGON_AMOY: ${AEON_RPC_AMOY:-}
+  Evm__RpcUrls__BSC_TESTNET: ${AEON_RPC_BSC_TESTNET:-}
+  MarketData__Enabled: ${AEON_MARKET_DATA_ENABLED:-false}
+  Proxy__KnownProxies__0: ${AEON_PROXY_IP:-}
+
+x-api-build: &api-build
+  context: .
+  target: api
+
+x-worker: &worker
+  build:
+    context: .
+    target: worker
+  image: aeon-worker:local
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 30s
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  environment: &worker-environment
+    DOTNET_ENVIRONMENT: Production
+    ConnectionStrings__Aeon: Host=postgres;Database=aeon;Username=aeon;Password=${AEON_DB_PASSWORD:?Set AEON_DB_PASSWORD}
+    Evm__RpcUrls__ETH_SEPOLIA: ${AEON_RPC_SEPOLIA:-}
+    Evm__RpcUrls__POLYGON_AMOY: ${AEON_RPC_AMOY:-}
+    Evm__RpcUrls__BSC_TESTNET: ${AEON_RPC_BSC_TESTNET:-}
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: aeon
+      POSTGRES_USER: aeon
+      POSTGRES_PASSWORD: ${AEON_DB_PASSWORD:?Set AEON_DB_PASSWORD}
+    ports:
+      - '127.0.0.1:55432:5432'
+    volumes:
+      - aeon_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U aeon -d aeon']
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    profiles: ['app', 'migrate', 'workers']
+    build: *api-build
+    image: aeon-api:local
+    init: true
+    command: ['--migrate']
+    restart: 'no'
+    environment: *api-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - aeon_keys:/home/app/.aspnet/DataProtection-Keys
+      - aeon_evidence:/data
+
+  api:
+    profiles: ['app']
+    build: *api-build
+    image: aeon-api:local
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment: *api-environment
+    ports:
+      - '127.0.0.1:5180:8080'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - aeon_keys:/home/app/.aspnet/DataProtection-Keys
+      - aeon_evidence:/data
+
+  worker-sepolia:
+    <<: *worker
+    profiles: ['workers']
+    environment:
+      <<: *worker-environment
+      Ethereum__NetworkCode: ETH_SEPOLIA
+
+  worker-amoy:
+    <<: *worker
+    profiles: ['workers']
+    environment:
+      <<: *worker-environment
+      Ethereum__NetworkCode: POLYGON_AMOY
+
+  worker-bsc:
+    <<: *worker
+    profiles: ['workers']
+    environment:
+      <<: *worker-environment
+      Ethereum__NetworkCode: BSC_TESTNET
+
+volumes:
+  aeon_pgdata:
+  aeon_keys:
+  aeon_evidence:

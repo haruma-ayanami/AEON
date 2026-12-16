@@ -1,0 +1,41 @@
+.account,.ac-flow{display:flex;flex-direction:column;min-width:0;gap:20px}
+.ac-flow{gap:16px}
+.account h2{display:flex;gap:9px;align-items:center;font-size:21px}
+.account p,.ac-empty{color:var(--muted);line-height:1.55}
+.account code,.ac-grow,.account strong{overflow-wrap:anywhere;min-width:0}
+.ac-split,.ac-line{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.ac-split{flex-wrap:wrap}
+.ac-split input{flex:1 1 190px}
+.ac-line{padding:16px 0;border-top:1px solid var(--line)}
+.ac-line select{max-width:155px}
+.ac-line:first-child,.ac-line.ac-first{border:0;padding-top:0}
+.ac-line:last-child{padding-bottom:0}
+.ac-line a,.account a.ac-line:hover,.ac-good,.ac-recovery>a{color:var(--green)}
+.ac-line a{margin-inline-start:12px}
+.ac-icon,.ac-avatar{border-radius:50%;background:var(--surface);display:grid;place-items:center;flex:none;width:40px;height:40px}
+.ac-avatar{width:60px;height:60px;background:var(--accent);color:#182406;font:650 22px var(--display)}
+.ac-icon.unread{color:var(--green);background:var(--soft)}
+.ac-grow{flex:1}
+.ac-grid,.ac-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.ac-stats{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.account strong{display:block;font:600 clamp(21px,2vw,29px)/1.22 var(--display);margin-top:7px;letter-spacing:-.02em}
+.account strong.ac-date{font:500 15px var(--mono)}
+.ac-tabs{display:flex;gap:6px;max-width:100%;overflow:auto;scrollbar-width:thin;padding-bottom:3px}
+.ac-tabs>*{flex:none;padding:9px 16px;border-radius:32px;font-weight:550;color:var(--muted)}
+.ac-tabs>*:hover{color:var(--text);background:var(--hover)}
+.ac-tabs>.active{background:var(--soft);color:var(--green)}
+.account meter{width:100%;height:13px}
+.ac-chart{width:100%;height:clamp(150px,22vw,255px);color:var(--green);overflow:visible}
+.ac-empty{padding:36px 0;text-align:center}
+.ac-recovery{width:min(100%,404px);margin:auto}
+.account .table-wrap td{max-width:240px;overflow-wrap:anywhere;font-size:13px}
+.account .table-wrap button{min-height:34px;padding:6px 12px}
+.ac-admin .table-wrap table{min-width:850px}
+.ac-admin .table-wrap th{white-space:nowrap}
+.ac-admin .table-wrap td:first-child{white-space:nowrap}
+.ac-admin .table-wrap button{white-space:nowrap;min-width:84px}
+.account .ac-chart+.ac-split{gap:6px}
+.account dialog.panel{width:min(460px,calc(100% - 32px))}
+@media(max-width:1100px){.ac-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.ac-grid{grid-template-columns:minmax(0,1fr)}.account .panel{padding:18px}}
+@media(max-width:550px){.ac-stats{gap:10px}.ac-stats .panel{padding:14px}.ac-line{gap:9px;flex-wrap:wrap}.ac-line .ac-grow{flex-basis:40%}.ac-tabs>*{padding:8px 11px}.account strong{font-size:20px}}

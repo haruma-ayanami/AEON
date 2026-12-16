@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.12" />
+    <ProjectReference Include="../AEON.Domain/AEON.Domain.csproj" />
+    <ProjectReference Include="../AEON.Contracts/AEON.Contracts.csproj" />
+  </ItemGroup>
+</Project>

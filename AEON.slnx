@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/backend/">
+    <Project Path="src/backend/AEON.Domain/AEON.Domain.csproj" />
+    <Project Path="src/backend/AEON.Contracts/AEON.Contracts.csproj" />
+    <Project Path="src/backend/AEON.Application/AEON.Application.csproj" />
+    <Project Path="src/backend/AEON.Infrastructure/AEON.Infrastructure.csproj" />
+    <Project Path="src/backend/AEON.Api/AEON.Api.csproj" />
+    <Project Path="src/backend/AEON.Worker/AEON.Worker.csproj" />
+  </Folder>
+</Solution>

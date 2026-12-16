@@ -1,0 +1,55 @@
+name: Build AEON
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: aeon_local
+          POSTGRES_USER: aeon
+          POSTGRES_PASSWORD: ci-ephemeral-aeon-4b6df9187e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aeon -d aeon_local"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Demo__Enabled: 'true'
+      ConnectionStrings__Aeon: Host=127.0.0.1;Port=5432;Database=aeon_local;Username=aeon;Password=ci-ephemeral-aeon-4b6df9187e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore AEON.slnx
+      - run: dotnet build AEON.slnx --no-restore --configuration Release
+      - name: Prepare isolated regression database
+        run: dotnet src/backend/AEON.Api/bin/Release/net10.0/AEON.Api.dll --prepare-local
+      - name: Check ledger, escrow and security concurrency
+        run: dotnet run --project tests/AEON.Trading.Regression --configuration Release -p:UseSharedCompilation=false
+      - name: Check chain scanner and token RPC
+        run: dotnet run --project tests/AEON.ChainChecks --configuration Release -p:UseSharedCompilation=false
+      - name: Check market data parsing and asset mapping
+        run: dotnet run --project tests/AEON.MarketChecks --configuration Release -p:UseSharedCompilation=false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: src/web/pnpm-lock.yaml
+      - run: pnpm --dir src/web install --frozen-lockfile
+      - run: pnpm --dir src/web build
+      - name: Check exact token encoding
+        run: node src/web/scripts/check-token-transfers.mjs
