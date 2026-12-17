@@ -3,7 +3,8 @@ import { onMounted, ref } from 'vue'
 import { useRoute,useRouter } from 'vue-router'
 import { KeyRound, Monitor, ShieldCheck } from 'lucide-vue-next'
 import QRCode from 'qrcode'
-import { api, post, me, t, notify, lang, forgetSession } from '../api'
+import { api, post, me, notify, forgetSession } from '../api'
+import { t, lang } from '../i18n'
 import { recoveryCodes } from './recovery'
 import Passkeys from './Passkeys.vue'
 
@@ -58,7 +59,7 @@ async function submit(){
       return
     }
   }
-  notify(t('Сохранено. Войдите снова.','Saved. Sign in again.'))
+  notify(t('savedSignInAgain'))
   if (props.inlineRecovery) emit('close')
   await router.replace('/login')
 }
@@ -66,55 +67,55 @@ onMounted(()=>run(load))
 </script>
 <template>
   <section class="account ac-recovery" v-if="recovery">
-    <button v-if="props.inlineRecovery" type="button" class="text-btn" @click="emit('close')">← {{ t('Ко входу','Back to sign in') }}</button>
-    <RouterLink v-else to="/login">← {{ t('Ко входу','Back to sign in') }}</RouterLink>
-    <h1 class="page-title">{{ t('Восстановить доступ','Recover access') }}</h1>
+    <button v-if="props.inlineRecovery" type="button" class="text-btn" @click="emit('close')">← {{ t('backToSignIn') }}</button>
+    <RouterLink v-else to="/login">← {{ t('backToSignIn') }}</RouterLink>
+    <h1 class="page-title">{{ t('recoverAccess') }}</h1>
     <form class="ac-flow" @submit.prevent="run(submit)">
       <label v-if="!sent" class="field">Email<input type="email" v-model.trim="email" required autocomplete="email"/></label>
       <template v-else>
-        <p>{{t('Если аккаунт активен, код придёт на почту. Он действует 30 минут.','If the account is active, a code will arrive by email. It expires in 30 minutes.')}}</p>
+        <p>{{t('ifTheAccountIsActiveACodeWillArrive')}}</p>
         <small v-if="localMail">%LOCALAPPDATA%\AEON\maildrop</small>
-        <label class="field">{{t('Код из письма','Email code')}}<textarea required v-model.trim="token" rows="3" maxlength="1024"/></label>
-        <label class="field">{{t('Новый пароль · от 12 символов','New password · 12+ characters')}}<input type="password" required minlength="12" maxlength="128" v-model="replacement" autocomplete="new-password"/></label>
-        <label class="field">{{t('Код 2FA или резервный код','2FA or recovery code')}}<input pattern="([0-9]{6}|[0-9A-Fa-f]{5}(-[0-9A-Fa-f]{5}){3})" maxlength="24" v-model="code" autocomplete="one-time-code"/></label>
+        <label class="field">{{t('emailCode')}}<textarea required v-model.trim="token" rows="3" maxlength="1024"/></label>
+        <label class="field">{{t('newPassword12Characters')}}<input type="password" required minlength="12" maxlength="128" v-model="replacement" autocomplete="new-password"/></label>
+        <label class="field">{{t('2faOrRecoveryCode')}}<input pattern="([0-9]{6}|[0-9A-Fa-f]{5}(-[0-9A-Fa-f]{5}){3})" maxlength="24" v-model="code" autocomplete="one-time-code"/></label>
       </template>
-      <button class="btn btn-primary" :disabled="busy">{{sent?t('Сменить пароль','Reset password'):t('Получить код','Send code')}}</button>
-      <button class="btn" type="button" @click="sent=!sent">{{sent?t('Изменить почту','Edit email'):t('Уже есть код','I have a code')}}</button>
+      <button class="btn btn-primary" :disabled="busy">{{sent?t('resetPassword'):t('sendCode')}}</button>
+      <button class="btn" type="button" @click="sent=!sent">{{sent?t('editEmail'):t('iHaveACode')}}</button>
     </form>
   </section>
   <section v-else-if="me" class="account">
-    <h1 class="page-title">{{t('Безопасность','Security')}}</h1>
+    <h1 class="page-title">{{t('security')}}</h1>
     <div class="ac-grid">
       <Passkeys v-if="!me.isDemo"/>
       <section class="panel ac-flow">
-        <h2><ShieldCheck :size="21"/> {{t('Защита входа','Sign-in protection')}}</h2>
-        <div class="ac-line"><KeyRound :size="18"/><span class="ac-grow">2FA · TOTP</span><b>{{me.twoFactorEnabled?t('Включена','Enabled'):t('Отключена','Disabled')}}</b></div>
-        <p v-if="me.isDemo">{{t('Чтобы задать пароль и включить 2FA, зарегистрируйте личный аккаунт.','Register a personal account to manage your password and 2FA.')}}</p>
+        <h2><ShieldCheck :size="21"/> {{t('signInProtection')}}</h2>
+        <div class="ac-line"><KeyRound :size="18"/><span class="ac-grow">2FA · TOTP</span><b>{{me.twoFactorEnabled?t('enabled2'):t('disabled')}}</b></div>
+        <p v-if="me.isDemo">{{t('registerAPersonalAccountToManageYourPasswordAnd')}}</p>
         <template v-else>
           <div class="ac-tabs">
-            <button :class="{active:mode==='password'}" @click="reset('password')">{{t('Пароль','Password')}}</button>
-            <button :class="{active:mode!=='password'}" @click="reset(me.twoFactorEnabled?'disable':'setup')">{{me.twoFactorEnabled?t('Отключить 2FA','Disable 2FA'):t('Подключить 2FA','Set up 2FA')}}</button>
-            <button v-if="me.twoFactorEnabled" @click="reset('backup')">{{t('Резервные коды','Recovery codes')}}</button>
+            <button :class="{active:mode==='password'}" @click="reset('password')">{{t('password')}}</button>
+            <button :class="{active:mode!=='password'}" @click="reset(me.twoFactorEnabled?'disable':'setup')">{{me.twoFactorEnabled?t('disable2fa'):t('setUp2fa')}}</button>
+            <button v-if="me.twoFactorEnabled" @click="reset('backup')">{{t('recoveryCodes')}}</button>
           </div>
           <form class="ac-flow" @submit.prevent="run(submit)">
-            <label class="field">{{t('Текущий пароль','Current password')}}<input type="password" autocomplete="current-password" v-model="password" required maxlength="128"/></label>
-            <label class="field" v-if="mode==='password'">{{t('Новый пароль · от 12 символов','New password · 12+ characters')}}<input type="password" minlength="12" maxlength="128" autocomplete="new-password" v-model="replacement" required/></label>
+            <label class="field">{{t('currentPassword')}}<input type="password" autocomplete="current-password" v-model="password" required maxlength="128"/></label>
+            <label class="field" v-if="mode==='password'">{{t('newPassword12Characters')}}<input type="password" minlength="12" maxlength="128" autocomplete="new-password" v-model="replacement" required/></label>
             <template v-if="qr">
-              <p>{{t('Отсканируйте QR-код в приложении-аутентификаторе или введите ключ вручную.','Scan in your authenticator app or enter the key manually.')}}</p>
+              <p>{{t('scanInYourAuthenticatorAppOrEnterTheKey')}}</p>
               <img :src="qr" alt="TOTP QR" width="200"/><code>{{secret}}</code>
             </template>
-            <label v-if="me.twoFactorEnabled || mode==='enable'" class="field">{{t('Код из приложения или резервный код','Authenticator or recovery code')}}<input required autocomplete="one-time-code" v-model.trim="code" pattern="([0-9]{6}|[0-9A-Fa-f]{5}(-[0-9A-Fa-f]{5}){3})" maxlength="24"/></label>
-            <small>{{t('После изменения защиты все сеансы завершатся. Для входа используйте следующий код.','Changes will sign out all devices. Use the next code to sign in.')}}</small>
-            <button class="btn btn-primary" :disabled="busy">{{mode==='setup'?t('Получить QR-код','Get QR code'):t('Подтвердить','Confirm')}}</button>
+            <label v-if="me.twoFactorEnabled || mode==='enable'" class="field">{{t('authenticatorOrRecoveryCode')}}<input required autocomplete="one-time-code" v-model.trim="code" pattern="([0-9]{6}|[0-9A-Fa-f]{5}(-[0-9A-Fa-f]{5}){3})" maxlength="24"/></label>
+            <small>{{t('changesWillSignOutAllDevicesUseTheNext')}}</small>
+            <button class="btn btn-primary" :disabled="busy">{{mode==='setup'?t('getQrCode'):t('confirm')}}</button>
           </form>
         </template>
       </section>
       <section class="panel">
-        <h2>{{t('Активные сеансы','Active sessions')}}</h2>
+        <h2>{{t('activeSessions')}}</h2>
         <div class="ac-line" v-for="s in sessions" :key="s.sessionId">
           <Monitor :size="20"/><div class="ac-grow"><b>{{s.ipAddress}}</b><p>{{new Date(s.createdAt).toLocaleString(lang)}}</p></div>
-          <small v-if="s.current" class="ac-good">{{t('Текущий','Current')}}</small>
-          <button v-else class="btn" :disabled="busy" @click="run(()=>remove(s.sessionId))">{{t('Завершить','Revoke')}}</button>
+          <small v-if="s.current" class="ac-good">{{t('current')}}</small>
+          <button v-else class="btn" :disabled="busy" @click="run(()=>remove(s.sessionId))">{{t('revoke')}}</button>
         </div>
       </section>
     </div>

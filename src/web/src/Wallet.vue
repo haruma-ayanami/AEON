@@ -2,7 +2,8 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Copy, Eye, EyeOff, Link2, LoaderCircle, LockKeyhole, Plus, QrCode, RefreshCw, WalletCards, X } from 'lucide-vue-next'
-import { api, lang, me, notify, post, t } from './api'
+import { api, me, notify, post } from './api'
+import { lang, t } from './i18n'
 import { assetBalance, copy, formatUnits, linkAddress, nativeAsset, parseUnits, shorten, supportedNetworks, walletError, type AddressInfo, type AssetInfo, type WalletInfo } from './ethereum'
 import { methods, rub, type Offer, type Funds } from './market/trading'
 import Activity from './components/Activity.vue'
@@ -88,7 +89,7 @@ async function create() {
   try {
     await post('/wallets', {label:label.value.trim(), networkId:networkId.value})
     modal.value?.close()
-    notify(t('Кошелёк создан. Подключите адрес для синхронизации.', 'Wallet created. Link an address to start syncing.'))
+    notify(t('walletCreatedLinkAnAddressToStartSyncing'))
     await load()
   } catch (e) { dialogError.value = walletError(e) }
   finally { busy.value = '' }
@@ -99,9 +100,9 @@ async function link(walletId:string) {
   try {
     const wallet=wallets.value.find(w=>w.walletId===walletId)
     const network=assets.value.find(a=>a.networkId===wallet?.networkId)
-    if(!network)throw new Error(t('Сеть недоступна.','Network unavailable.'))
+    if(!network)throw new Error(t('networkUnavailable'))
     await linkAddress(walletId,network)
-    notify(t('Адрес подтверждён','Address verified'))
+    notify(t('addressVerified'))
     await load()
   } catch (e) { notify(walletError(e),true) }
   finally { busy.value = '' }
@@ -111,123 +112,123 @@ async function link(walletId:string) {
 <template>
   <div class="stack wallet-screen">
     <div v-if="home || history" class="page-head">
-      <h1>{{ home ? t('Кошелёк', 'Wallet') : t('История операций', 'Activity') }}</h1>
+      <h1>{{ home ? t('wallet') : t('activity') }}</h1>
       <div class="row">
-        <button class="icon-btn" :disabled="loading" @click="load" :aria-label="t('Обновить','Refresh')"><RefreshCw :class="{spin:loading}" :size="17"/></button>
-        <button v-if="home && !demo" class="btn" :disabled="!networkId || !!busy" @click="openCreate"><Plus :size="17"/>{{ t('Новый кошелёк','New wallet') }}</button>
-        <RouterLink v-else-if="home" class="btn" to="/p2p/new"><Plus :size="17"/>{{ t('Объявление','New offer') }}</RouterLink>
+        <button class="icon-btn" :disabled="loading" @click="load" :aria-label="t('refresh')"><RefreshCw :class="{spin:loading}" :size="17"/></button>
+        <button v-if="home && !demo" class="btn" :disabled="!networkId || !!busy" @click="openCreate"><Plus :size="17"/>{{ t('newWallet') }}</button>
+        <RouterLink v-else-if="home" class="btn" to="/p2p/new"><Plus :size="17"/>{{ t('newOffer2') }}</RouterLink>
       </div>
     </div>
-    <div v-if="error" class="alert" role="alert">{{ error }}<button @click="load">{{ t('Повторить','Retry') }}</button></div>
-    <label v-if="!demo && !history && networks.length" class="field network-picker">{{t('Тестовая сеть','Test network')}}
+    <div v-if="error" class="alert" role="alert">{{ error }}<button @click="load">{{ t('retry') }}</button></div>
+    <label v-if="!demo && !history && networks.length" class="field network-picker">{{t('testNetwork')}}
       <select v-model="networkId" :disabled="!!busy"><option v-for="n in networks" :key="n.networkId" :value="n.networkId">{{n.networkName}} · {{n.nativeSymbol}}</option></select>
     </label>
-    <div v-if="!revision && loading" class="panel row"><LoaderCircle class="spin"/>{{ t('Загрузка…','Loading…') }}</div>
+    <div v-if="!revision && loading" class="panel row"><LoaderCircle class="spin"/>{{ t('loading') }}</div>
     <template v-if="revision">
       <div v-if="home || history" :class="home ? 'wallet-grid' : 'stack'">
         <template v-if="home && demo">
           <section class="panel hero">
             <div class="row">
-              <span class="eyebrow">{{ t('Доступно · Счёт P2P','Available · P2P account') }}</span>
-              <button class="icon-btn" @click="hidden=!hidden" :aria-label="hidden ? t('Показать суммы','Show amounts') : t('Скрыть суммы','Hide amounts')"><EyeOff v-if="hidden" :size="17"/><Eye v-else :size="17"/></button>
+              <span class="eyebrow">{{ t('availableP2pAccount') }}</span>
+              <button class="icon-btn" @click="hidden=!hidden" :aria-label="hidden ? t('showAmounts') : t('hideAmounts')"><EyeOff v-if="hidden" :size="17"/><Eye v-else :size="17"/></button>
             </div>
             <div class="number">{{ displayFunds(funds?.available) }} <small>ETH</small></div>
-            <p class="row muted"><LockKeyhole :size="15"/>{{ t('В эскроу','In escrow') }} · {{ displayFunds(funds?.locked) }} ETH</p>
+            <p class="row muted"><LockKeyhole :size="15"/>{{ t('inEscrow') }} · {{ displayFunds(funds?.locked) }} ETH</p>
             <div class="row actions">
-              <RouterLink class="btn btn-primary" to="/p2p/transfer"><ArrowUpRight :size="17"/>{{ funds?.canClaim ? t('Пополнить','Claim funds') : t('Перевести','Transfer') }}</RouterLink>
-              <RouterLink class="btn" to="/p2p/withdraw">{{ t('Вывести','Withdraw') }}</RouterLink>
+              <RouterLink class="btn btn-primary" to="/p2p/transfer"><ArrowUpRight :size="17"/>{{ funds?.canClaim ? t('claimFunds') : t('transfer2') }}</RouterLink>
+              <RouterLink class="btn" to="/p2p/withdraw">{{ t('withdraw') }}</RouterLink>
             </div>
           </section>
           <section class="panel p2p">
             <span class="row"><WalletCards :size="19"/><span class="eyebrow">Ethereum Sepolia</span></span>
-            <h2>{{ t('Учебный профиль','Demo account') }}</h2>
-            <p class="muted">{{ t('Торгуйте тестовыми ETH внутри AEON. Подключить свой адрес Sepolia можно в личном аккаунте.', 'Trade practice ETH within AEON. Use a personal account to link a Sepolia address.') }}</p>
+            <h2>{{ t('demoAccount') }}</h2>
+            <p class="muted">{{ t('tradePracticeEthWithinAeonUseAPersonalAccount') }}</p>
             <div class="row actions">
-              <RouterLink class="text-btn" to="/p2p/deals">{{ t('Мои сделки','My deals') }}<ArrowRight :size="16"/></RouterLink>
+              <RouterLink class="text-btn" to="/p2p/deals">{{ t('myDeals') }}<ArrowRight :size="16"/></RouterLink>
             </div>
           </section>
           <section class="panel addresses">
-            <div class="page-head"><h2>{{ t('P2P-рынок','P2P market') }}</h2><RouterLink class="text-btn" to="/p2p">{{ t('Все','All') }}<ArrowRight :size="16"/></RouterLink></div>
-            <p class="muted empty" v-if="!offers.length">{{ t('Пока нет доступных объявлений.', 'No offers available yet.') }}</p>
+            <div class="page-head"><h2>{{ t('p2pMarket2') }}</h2><RouterLink class="text-btn" to="/p2p">{{ t('all') }}<ArrowRight :size="16"/></RouterLink></div>
+            <p class="muted empty" v-if="!offers.length">{{ t('noOffersAvailableYet') }}</p>
             <RouterLink v-for="offer in offers" :key="offer.offerId" class="quote" to="/p2p">
               <span class="page-head"><b>{{ offer.nickname }}</b><b>{{ rub(offer.price) }}</b></span>
-              <small>{{ offer.side === 'SELL' ? t('Продаёт ETH','Sells ETH') : t('Покупает ETH','Buys ETH') }} · {{ methods[offer.method] }}</small>
+              <small>{{ offer.side === 'SELL' ? t('sellsEth') : t('buysEth') }} · {{ methods[offer.method] }}</small>
             </RouterLink>
           </section>
         </template>
         <template v-else-if="home">
           <section class="panel hero">
             <div class="row">
-              <span class="eyebrow">{{t('Баланс','Balance')}} · {{networkNative.networkName}}</span>
-              <button class="icon-btn" @click="hidden=!hidden" :aria-label="hidden ? t('Показать суммы','Show amounts') : t('Скрыть суммы','Hide amounts')"><EyeOff v-if="hidden" :size="17"/><Eye v-else :size="17"/></button>
+              <span class="eyebrow">{{t('balance2')}} · {{networkNative.networkName}}</span>
+              <button class="icon-btn" @click="hidden=!hidden" :aria-label="hidden ? t('showAmounts') : t('hideAmounts')"><EyeOff v-if="hidden" :size="17"/><Eye v-else :size="17"/></button>
             </div>
-            <label class="field asset-select">{{t('Актив','Asset')}}<select v-model="selectedAsset"><option v-for="a in networkAssets" :key="a.assetId" :value="a.assetId">{{a.symbol}} · {{a.name}}</option></select></label>
+            <label class="field asset-select">{{t('asset')}}<select v-model="selectedAsset"><option v-for="a in networkAssets" :key="a.assetId" :value="a.assetId">{{a.symbol}} · {{a.name}}</option></select></label>
             <div class="number" :class="{long:displayed.length>12}">{{ displayed }} <small>{{asset.symbol}}</small></div>
-            <p class="muted" v-if="!addresses.length">{{ t('Подключите адрес выбранной сети для получения и отправки активов.', 'Link an address on the selected network to receive and send assets.') }}</p>
-            <p class="muted" v-else-if="total === null">{{ t('Ожидаем первую синхронизацию адресов.', 'Waiting for initial address sync.') }}</p>
-            <p v-else class="muted">{{ t('Подтверждённые адреса','Verified addresses') }} · {{ addresses.length }}</p>
+            <p class="muted" v-if="!addresses.length">{{ t('linkAnAddressOnTheSelectedNetworkToReceive') }}</p>
+            <p class="muted" v-else-if="total === null">{{ t('waitingForInitialAddressSync') }}</p>
+            <p v-else class="muted">{{ t('verifiedAddresses') }} · {{ addresses.length }}</p>
             <div class="row actions" v-if="addresses.length">
-              <RouterLink class="btn btn-primary" :to="{path:'/receive',query:{assetId:asset.assetId,networkId}}"><ArrowDownLeft :size="18"/>{{ t('Получить', 'Receive') }}</RouterLink>
-              <RouterLink class="btn" :to="{path:'/send',query:{assetId:asset.assetId,networkId}}"><ArrowUpRight :size="18"/>{{ t('Отправить', 'Send') }}</RouterLink>
+              <RouterLink class="btn btn-primary" :to="{path:'/receive',query:{assetId:asset.assetId,networkId}}"><ArrowDownLeft :size="18"/>{{ t('receive') }}</RouterLink>
+              <RouterLink class="btn" :to="{path:'/send',query:{assetId:asset.assetId,networkId}}"><ArrowUpRight :size="18"/>{{ t('send') }}</RouterLink>
             </div>
             <div v-else class="row actions">
-              <button v-if="selectedWallets[0]" class="btn btn-primary" :disabled="!!busy" @click="link(selectedWallets[0].walletId)"><Link2 :size="17"/>{{ t('Подключить адрес','Link address') }}</button>
-              <button v-else class="btn btn-primary" :disabled="!networkId" @click="openCreate"><Plus :size="17"/>{{ t('Создать кошелёк','Create wallet') }}</button>
+              <button v-if="selectedWallets[0]" class="btn btn-primary" :disabled="!!busy" @click="link(selectedWallets[0].walletId)"><Link2 :size="17"/>{{ t('linkAddress') }}</button>
+              <button v-else class="btn btn-primary" :disabled="!networkId" @click="openCreate"><Plus :size="17"/>{{ t('createWallet') }}</button>
             </div>
           </section>
           <section class="panel p2p">
-            <RouterLink class="row" to="/p2p/transfer"><ArrowLeftRight :size="18"/><span class="eyebrow">{{ t('Учебный счёт P2P','P2P practice account') }}</span></RouterLink>
+            <RouterLink class="row" to="/p2p/transfer"><ArrowLeftRight :size="18"/><span class="eyebrow">{{ t('p2pPracticeAccount') }}</span></RouterLink>
             <div class="number">{{ displayFunds(funds?.available) }} <small>ETH</small></div>
-            <p class="row muted"><LockKeyhole :size="15"/>{{ t('В эскроу','In escrow') }} · {{ displayFunds(funds?.locked) }} ETH</p>
+            <p class="row muted"><LockKeyhole :size="15"/>{{ t('inEscrow') }} · {{ displayFunds(funds?.locked) }} ETH</p>
             <div class="row actions">
-              <RouterLink to="/p2p/transfer" class="btn">{{ funds?.canClaim ? t('Пополнить','Claim funds') : t('Перевести','Transfer') }}<ArrowUpRight :size="16"/></RouterLink>
-              <RouterLink class="text-btn" to="/p2p/withdraw">{{ t('Вывод','Withdraw') }}<ArrowRight :size="16"/></RouterLink>
+              <RouterLink to="/p2p/transfer" class="btn">{{ funds?.canClaim ? t('claimFunds') : t('transfer2') }}<ArrowUpRight :size="16"/></RouterLink>
+              <RouterLink class="text-btn" to="/p2p/withdraw">{{ t('withdraw2') }}<ArrowRight :size="16"/></RouterLink>
             </div>
           </section>
           <section class="panel addresses">
-            <div class="page-head"><h2>{{ t('Мои адреса','My addresses') }}</h2><span class="badge">{{ addresses.length }}</span></div>
+            <div class="page-head"><h2>{{ t('myAddresses') }}</h2><span class="badge">{{ addresses.length }}</span></div>
             <div v-if="!selectedWallets.length" class="empty stack">
               <WalletCards :size="28"/>
-              {{ t('Создайте кошелёк и подтвердите адрес подписью в браузерном расширении.', 'Create a wallet and verify your address by signing a message in your browser extension.') }}
+              {{ t('createAWalletAndVerifyYourAddressBySigning') }}
             </div>
             <div v-for="wallet in selectedWallets" :key="wallet.walletId" class="wallet-item">
               <div class="page-head"><strong>{{ wallet.label }}</strong>
                 <button class="text-btn" @click="link(wallet.walletId)" :disabled="!!busy">
                   <LoaderCircle v-if="busy===wallet.walletId" class="spin" :size="16"/><Plus v-else :size="16"/>
-                  {{ t('Адрес','Address') }}
+                  {{ t('address') }}
                 </button>
               </div>
-              <small v-if="!wallet.addresses.length">{{ t('Нет привязанных адресов', 'No linked addresses') }}</small>
+              <small v-if="!wallet.addresses.length">{{ t('noLinkedAddresses') }}</small>
               <div v-for="item in wallet.addresses" :key="item.addressId" class="address">
                 <div class="page-head">
                   <code :title="item.address">{{ shorten(item.address) }}</code>
                   <div class="row">
-                    <button class="icon-btn" @click="copy(item.address)" :aria-label="t('Скопировать адрес','Copy address')"><Copy :size="15"/></button>
-                    <RouterLink class="icon-btn" :to="{path:'/receive',query:{id:item.addressId,assetId:asset.assetId,networkId}}" :aria-label="t('Получить','Receive')"><QrCode :size="16"/></RouterLink>
-                    <RouterLink class="icon-btn" :to="{path:'/send',query:{id:item.addressId,assetId:asset.assetId,networkId}}" :aria-label="t('Отправить','Send')"><ArrowUpRight :size="17"/></RouterLink>
+                    <button class="icon-btn" @click="copy(item.address)" :aria-label="t('copyAddress')"><Copy :size="15"/></button>
+                    <RouterLink class="icon-btn" :to="{path:'/receive',query:{id:item.addressId,assetId:asset.assetId,networkId}}" :aria-label="t('receive')"><QrCode :size="16"/></RouterLink>
+                    <RouterLink class="icon-btn" :to="{path:'/send',query:{id:item.addressId,assetId:asset.assetId,networkId}}" :aria-label="t('send')"><ArrowUpRight :size="17"/></RouterLink>
                   </div>
                 </div>
                 <div v-if="selectedBalance(item)?.amount!=null" class="balance">
                   {{ hidden ? '••••' : selectedBalance(item)?.amount }} {{asset.symbol}}
-                  <small>{{ t('Блок','Block') }} {{ selectedBalance(item)?.blockNumber }} · {{ new Date(selectedBalance(item)!.updatedAt!).toLocaleString(lang) }}</small>
+                  <small>{{ t('block2') }} {{ selectedBalance(item)?.blockNumber }} · {{ new Date(selectedBalance(item)!.updatedAt!).toLocaleString(lang) }}</small>
                 </div>
-                <small v-else>{{ t('Ожидает синхронизации','Waiting for sync') }}</small>
+                <small v-else>{{ t('waitingForSync') }}</small>
               </div>
             </div>
           </section>
         </template>
-        <p v-else class="muted">{{ t('Внутренние операции P2P, переводы ETH и события Transfer токенов с начала наблюдения. Фильтры применяются к загруженным записям.', 'P2P account activity, ETH transfers and token Transfer events since tracking started. Filters apply to loaded records.') }}</p>
+        <p v-else class="muted">{{ t('p2pAccountActivityEthTransfersAndTokenTransferEvents') }}</p>
         <Activity :items="allAddresses" :assets="assets" :compact="home" :hidden="hidden && home" :revision="revision"/>
       </div>
       <SendReceive v-else :key="route.fullPath+networkId" :items="addresses" :assets="networkAssets" :selected-asset="Number(route.query.assetId)||networkNative.assetId" :selected="String(route.query.id||'')" :sending="route.path==='/send'"/>
     </template>
     <dialog ref="modal" class="panel">
       <form class="stack" @submit.prevent="create">
-        <div class="page-head"><h2>{{ t('Новый кошелёк','New wallet') }}</h2><button type="button" class="icon-btn" @click="modal?.close()" :aria-label="t('Закрыть','Close')"><X/></button></div>
+        <div class="page-head"><h2>{{ t('newWallet') }}</h2><button type="button" class="icon-btn" @click="modal?.close()" :aria-label="t('close')"><X/></button></div>
         <div v-if="dialogError" class="alert">{{ dialogError }}</div>
-        <label class="field">{{ t('Название','Name') }}<input v-model="label" required maxlength="100" :placeholder="t('Например, Основной','e.g. Main wallet')" autofocus/></label>
-        <p class="muted">{{networkNative.networkName}}. {{ t('После создания подтвердите адрес через расширение. Ключи остаются в вашем кошельке.', 'Verify your address with the browser extension after creation. Your keys stay in your wallet.') }}</p>
-        <button class="btn btn-primary" :disabled="!!busy || !label.trim()">{{ t('Создать','Create') }}</button>
+        <label class="field">{{ t('name2') }}<input v-model="label" required maxlength="100" :placeholder="t('eGMainWallet')" autofocus/></label>
+        <p class="muted">{{networkNative.networkName}}. {{ t('verifyYourAddressWithTheBrowserExtensionAfterCreation') }}</p>
+        <button class="btn btn-primary" :disabled="!!busy || !label.trim()">{{ t('create') }}</button>
       </form>
     </dialog>
   </div>

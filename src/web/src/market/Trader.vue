@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { ArrowLeft, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
-import { api, t } from '../api'
+import { api } from '../api'
+import { t } from '../i18n'
 import { date, errorText, locale, type Rating } from './trading'
 
 interface Trader {
@@ -30,14 +31,14 @@ onMounted(load)
 </script>
 <template>
   <div class="p-flow">
-    <RouterLink class="p-row p-link" to="/p2p"><ArrowLeft/>{{ t('К объявлениям','Browse offers') }}</RouterLink>
-    <div v-if="warning" class="p-bad p-between" role="alert">{{ warning }}<button class="p-btn" @click="load">{{ t('Повторить','Retry') }}</button></div>
+    <RouterLink class="p-row p-link" to="/p2p"><ArrowLeft/>{{ t('browseOffers') }}</RouterLink>
+    <div v-if="warning" class="p-bad p-between" role="alert">{{ warning }}<button class="p-btn" @click="load">{{ t('retry') }}</button></div>
     <div v-if="!trader && busy" class="p-loading"></div>
     <div v-if="trader" class="p-layout">
       <section class="p-box p-flow">
-        <h2>{{ t('Отзывы','Reviews') }} · {{ trader.positive + trader.negative }}</h2>
+        <h2>{{ t('reviews2') }} · {{ trader.positive + trader.negative }}</h2>
         <div v-if="!trader.feedback.length" class="p-empty">
-          <ThumbsUp/><span>{{ t('После завершения сделок здесь появятся отзывы.', 'Feedback will appear here after deals close.') }}</span>
+          <ThumbsUp/><span>{{ t('feedbackWillAppearHereAfterDealsClose') }}</span>
         </div>
         <div v-for="(item,index) in trader.feedback" :key="index" class="p-muted-box">
           <div class="p-between"><b class="p-row">
@@ -46,20 +47,20 @@ onMounted(load)
           </div>
           <p v-if="item.comment" class="p-text">{{ item.comment }}</p>
         </div>
-        <button v-if="more" class="p-btn" :disabled="busy" @click="load">{{ t('Показать ещё','Load more') }}</button>
+        <button v-if="more" class="p-btn" :disabled="busy" @click="load">{{ t('loadMore2') }}</button>
       </section>
       <section class="p-box p-flow p-trader">
         <div class="p-person"><span class="p-avatar">{{ trader.nickname.slice(0,2).toUpperCase() }}</span>
-          <div><h2>@{{ trader.nickname }}</h2><small>{{ t('В AEON с','Joined') }} {{ new Date(trader.createdAt).toLocaleDateString(locale) }}</small></div>
+          <div><h2>@{{ trader.nickname }}</h2><small>{{ t('joined') }} {{ new Date(trader.createdAt).toLocaleDateString(locale) }}</small></div>
         </div>
-        <div class="p-caption">{{ t('Доля завершённых сделок','Completion rate') }}</div>
+        <div class="p-caption">{{ t('completionRate') }}</div>
         <strong class="p-big">{{ trader.completed + trader.cancelled ? (trader.completed / (trader.completed + trader.cancelled)).toLocaleString(locale,{style:'percent',maximumFractionDigits:1}) : '—' }}</strong>
         <dl class="p-info">
-          <dt>{{ t('Уровень KYC','KYC level') }}</dt><dd>{{ trader.kycLevel }}</dd>
-          <dt>{{ t('Завершено','Completed') }}</dt><dd>{{ trader.completed }}</dd>
-          <dt>{{ t('Отменено','Cancelled') }}</dt><dd>{{ trader.cancelled }}</dd>
-          <dt>{{ t('Положительных','Positive') }}</dt><dd class="p-green">{{ trader.positive }}</dd>
-          <dt>{{ t('Отрицательных','Negative') }}</dt><dd class="p-red">{{ trader.negative }}</dd>
+          <dt>{{ t('kycLevel') }}</dt><dd>{{ trader.kycLevel }}</dd>
+          <dt>{{ t('completed') }}</dt><dd>{{ trader.completed }}</dd>
+          <dt>{{ t('cancelled') }}</dt><dd>{{ trader.cancelled }}</dd>
+          <dt>{{ t('positive2') }}</dt><dd class="p-green">{{ trader.positive }}</dd>
+          <dt>{{ t('negative2') }}</dt><dd class="p-red">{{ trader.negative }}</dd>
         </dl>
       </section>
     </div>

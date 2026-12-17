@@ -1,4 +1,8 @@
 import { ref, watch } from 'vue'
+import { t } from './i18n'
+import { tokenPairSchema, type TokenPair } from './validation'
+export type { TokenPair } from './validation'
+export { lang, t } from './i18n'
 
 export interface Profile {
   userId: string
@@ -11,21 +15,9 @@ export interface Profile {
   unread: number
   isDemo: boolean
 }
-export interface TokenPair {
-  accessToken: string
-  expiresAt: string
-  refreshToken: string
-  refreshExpiresAt: string
-}
 
 export const me = ref<Profile | null>(null)
-export const lang = ref<'ru' | 'en'>(localStorage.getItem('aeon.lang') === 'en' ? 'en' : 'ru')
 export const theme = ref<'dark' | 'light'>(localStorage.getItem('aeon.theme') === 'light' ? 'light' : 'dark')
-export const t = (ru: string, en: string) => lang.value === 'ru' ? ru : en
-watch(lang, value => {
-  localStorage.setItem('aeon.lang', value)
-  document.documentElement.lang = value
-}, { immediate: true })
 watch(theme, value => {
   localStorage.setItem('aeon.theme', value)
   document.documentElement.dataset.theme = value
@@ -48,10 +40,19 @@ export class ApiError extends Error {
 const key = 'aeon.session'
 let session: TokenPair | null = null
 let generation = 0
-try { session = JSON.parse(sessionStorage.getItem(key) || 'null') }
+try {
+  const result = tokenPairSchema.safeParse(JSON.parse(sessionStorage.getItem(key) || 'null'))
+  if (result.success) session = result.data
+  else sessionStorage.removeItem(key)
+}
 catch { sessionStorage.removeItem(key) }
 
 function storeSession(value: TokenPair | null) {
+  if (value) {
+    const result = tokenPairSchema.safeParse(value)
+    if (!result.success) throw new ApiError(502, t('invalidSessionResponse'))
+    value = result.data
+  }
   session = value
   if (value) sessionStorage.setItem(key, JSON.stringify(value))
   else {
@@ -72,14 +73,14 @@ async function request<T>(path: string, options: RequestInit, token?: string): P
     })
   } catch (e) {
     if (options.signal?.aborted) throw e
-    throw new ApiError(0, t('Нет связи с сервером. Проверьте подключение.', 'Unable to reach the server. Check your connection.'))
+    throw new ApiError(0, t('unableToReachTheServerCheckYourConnection'))
   }
   const text = await response.text()
   const data = text && response.headers.get('content-type')?.includes('json') ? JSON.parse(text) : undefined
   if (!response.ok) {
-    const fallback = t('Не удалось выполнить запрос', 'Request failed') + ' (' + response.status + ')'
+    const fallback = t('requestFailed') + ' (' + response.status + ')'
     const message = response.status === 429
-      ? t('Слишком много попыток. Подождите минуту.', 'Too many attempts. Please wait a minute.')
+      ? t('tooManyAttemptsPleaseWaitAMinute')
       : data?.detail || data?.message || Object.values(data?.errors ?? {}).flat().join(' ') || data?.title || fallback
     throw new ApiError(response.status, message)
   }
@@ -93,7 +94,7 @@ function renew() {
   rotating = request<TokenPair>('/auth/refresh', {
     method: 'POST', body: JSON.stringify({ refreshToken: old?.refreshToken })
   }).then(result => {
-    if (session !== old) throw new ApiError(401, t('Сессия изменена', 'Session changed'))
+    if (session !== old) throw new ApiError(401, t('sessionChanged'))
     storeSession(result)
     return result.accessToken
   }).catch(error => {
@@ -106,7 +107,7 @@ function renew() {
 function expire() {
   storeSession(null)
   location.hash = '#/login'
-  notify(t('Сессия завершена. Войдите снова.', 'Session expired. Please sign in again.'), true)
+  notify(t('sessionExpiredPleaseSignInAgain'), true)
 }
 
 export async function accessToken(): Promise<string> {
@@ -154,7 +155,7 @@ export async function logout() {
   try {
     if (session) await post('/auth/logout')
   } catch {
-    notify(t('Локальный выход выполнен. Сервер не подтвердил отзыв сессии.', 'Signed out locally. The server did not confirm revocation.'), true)
+    notify(t('signedOutLocallyTheServerDidNotConfirmRevocation'), true)
   } finally {
     storeSession(null)
     location.hash = '#/login'

@@ -1,5 +1,6 @@
 import { computed, ref, onBeforeUnmount, watch } from 'vue'
-import { api, ApiError, lang, me, post, t } from '../api'
+import { api, ApiError, me, post } from '../api'
+import { lang, t } from '../i18n'
 
 export type Method = 'SBP'|'BANK_CARD'|'CASH'
 export type Side = 'BUY'|'SELL'
@@ -34,14 +35,14 @@ export interface DealRoom extends Deal {
 
 export const canArbitrate = computed(() => ['ADMIN','ARBITER'].includes(me.value?.role || ''))
 export const methods = computed<Record<Method,string>>(() => ({
-  SBP:t('СБП','SBP'), BANK_CARD:t('Банковская карта','Bank card'), CASH:t('Наличные','Cash')
+  SBP:t('sbp'), BANK_CARD:t('bankCard'), CASH:t('cash')
 }))
 export const states = computed<Record<DealStatus|OfferStatus|'CREATED',string>>(() => ({
-  CREATED:t('Создана','Created'),
-  ACTIVE:t('Опубликовано','Published'), PAUSED:t('На паузе','Paused'),
-  BLOCKED:t('Заблокировано','Blocked'), CLOSED:t('Закрыто','Closed'),
-  ESCROW_LOCKED:t('Средства в эскроу','Funds in escrow'), PAYMENT_SENT:t('Оплата отправлена','Payment sent'),
-  COMPLETED:t('Завершена','Completed'), CANCELLED:t('Отменена','Cancelled'), DISPUTE:t('Спор','Dispute')
+  CREATED:t('created'),
+  ACTIVE:t('published'), PAUSED:t('paused'),
+  BLOCKED:t('blocked'), CLOSED:t('closed'),
+  ESCROW_LOCKED:t('fundsInEscrow'), PAYMENT_SENT:t('paymentSent'),
+  COMPLETED:t('completed2'), CANCELLED:t('cancelled2'), DISPUTE:t('dispute')
 }))
 export const openDeal = (deal:Deal) => !['COMPLETED','CANCELLED'].includes(deal.status)
 export const isBuyer = (deal:Deal) => deal.buyerId === me.value?.userId
@@ -63,7 +64,7 @@ export const timeLeft = (d:string, now:number) => {
   return [Math.floor(s/60),s%60].map(n => String(n).padStart(2, '0')).join(':')
 }
 export const errorText = (e:unknown) => e instanceof ApiError ? e.message :
-  t('Нет связи с сервером. Проверьте подключение и повторите запрос.', 'Server unavailable. Check your connection and retry.')
+  t('serverUnavailableCheckYourConnectionAndRetry')
 
 // Keep the same request ID when retrying after an ambiguous response.
 export function idempotentAction<T = void>() {

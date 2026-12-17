@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { Moon, Sun } from 'lucide-vue-next'
-import { t, lang, theme } from '../api'
+import { theme } from '../api'
+import { t, lang } from '../i18n'
 </script>
 <template>
   <div class="prefs">
-    <button class="icon-btn" type="button" :aria-label="t('Переключить тему', 'Toggle theme')"
+    <button class="icon-btn" type="button" :aria-label="t('toggleTheme')"
       @click="theme = theme === 'dark' ? 'light' : 'dark'">
       <Sun v-if="theme === 'dark'" :size="18"/><Moon v-else :size="18"/>
     </button>
-    <div class="languages" role="group" :aria-label="t('Язык', 'Language')">
+    <div class="languages" role="group" :aria-label="t('language')">
       <button v-for="value in (['ru', 'en'] as const)" :key="value" type="button"
         :aria-pressed="lang === value" @click="lang = value">{{ value.toUpperCase() }}</button>
     </div>

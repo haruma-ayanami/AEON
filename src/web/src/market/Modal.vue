@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { X } from 'lucide-vue-next'
-import { t } from '../api'
+import { t } from '../i18n'
 
 defineProps<{ title:string; busy?:boolean }>()
 defineEmits<{ close:[] }>()
@@ -16,7 +16,7 @@ onMounted(() => dialog.value?.showModal())
     <div class="p-box p-flow">
       <div class="p-between">
         <h2>{{ title }}</h2>
-        <button type="button" class="p-icon" :disabled="busy" :aria-label="t('Закрыть','Close')" @click="$emit('close')"><X /></button>
+        <button type="button" class="p-icon" :disabled="busy" :aria-label="t('close')" @click="$emit('close')"><X /></button>
       </div>
       <slot />
     </div>

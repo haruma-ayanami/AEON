@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "check:utils": "node scripts/check-web-utils.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.0",
@@ -14,10 +16,14 @@
     "@fontsource-variable/jetbrains-mono": "^5.2.0",
     "@microsoft/signalr": "^10.0.0",
     "@noble/hashes": "^2.0.0",
+    "@vueuse/core": "^15.1.0",
+    "fuse.js": "^7.5.0",
     "lucide-vue-next": "^0.544.0",
     "qrcode": "^1.5.4",
     "vue": "^3.5.0",
-    "vue-router": "^4.5.0"
+    "vue-i18n": "^11.5.1",
+    "vue-router": "^4.5.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/qrcode": "^1.5.0",

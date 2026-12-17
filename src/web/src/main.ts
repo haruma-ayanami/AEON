@@ -1,7 +1,9 @@
 import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import App from './App.vue'
-import { hasSession, me, notify, refreshMe, t } from './api'
+import { i18n } from './i18n'
+import { hasSession, me, notify, refreshMe } from './api'
+import { t } from './i18n'
 import './styles.css'
 
 const auth = () => import('./Auth.vue')
@@ -34,9 +36,9 @@ router.beforeEach(async to => {
   if (!me.value && !to.meta.guest) return { path: '/login', query: { next: to.fullPath } }
   if (me.value && to.meta.guest) return '/wallet'
   if (to.path.startsWith('/admin') && me.value?.role !== 'ADMIN') {
-    notify(t('Доступ ограничен', 'Access denied'), true)
+    notify(t('accessDenied'), true)
     return '/wallet'
   }
 })
 
-createApp(App).use(router).mount('#app')
+createApp(App).use(i18n).use(router).mount('#app')

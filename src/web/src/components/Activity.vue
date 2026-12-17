@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, ChevronRight, Copy, Download, Search, X } from 'lucide-vue-next'
-import { api, lang, t } from '../api'
+import { api } from '../api'
+import { lang, t } from '../i18n'
 import { copy, explorerLink, type AddressInfo, type AssetInfo, type Transfer, type WalletInfo } from '../ethereum'
 import type { Entry } from '../market/trading'
 
@@ -21,12 +22,12 @@ const hasMore = ref(false)
 const addresses = computed(() => new Set(props.items.map(a => a.wallet.networkId+':'+a.address)))
 const networks=computed(()=>[...new Map(props.assets.map(a=>[a.networkId,a])).values()])
 const operations = computed<Record<string,string>>(() => ({
-  DEPOSIT:t('Пополнение','Deposit'), TRANSFER:t('Перевод','Transfer'),
-  ESCROW_LOCK:t('Резерв эскроу','Escrow hold'), ESCROW_RELEASE:t('Выпуск эскроу','Escrow release'),
-  ESCROW_REFUND:t('Возврат эскроу','Escrow refund'),
-  WITHDRAWAL:t('Учебный вывод', 'Practice withdrawal'),
-  WITHDRAWAL_REFUND:t('Возврат вывода', 'Withdrawal refund')
-  ,WITHDRAWAL_HOLD:t('Резерв вывода','Withdrawal hold'),WITHDRAWAL_REVERT:t('Возврат вывода','Withdrawal refund'),WITHDRAWAL_SETTLE:t('Учебное списание','Practice debit')
+  DEPOSIT:t('deposit'), TRANSFER:t('transfer'),
+  ESCROW_LOCK:t('escrowHold'), ESCROW_RELEASE:t('escrowRelease'),
+  ESCROW_REFUND:t('escrowRefund'),
+  WITHDRAWAL:t('practiceWithdrawal'),
+  WITHDRAWAL_REFUND:t('withdrawalRefund')
+  ,WITHDRAWAL_HOLD:t('withdrawalHold'),WITHDRAWAL_REVERT:t('withdrawalRefund'),WITHDRAWAL_SETTLE:t('practiceDebit')
 }))
 let version = 0
 async function collect<T>(path:string, count:number, pageSize:number) {
@@ -75,8 +76,8 @@ const rows = computed(() => {
     return {
       id:item.txHash+':'+item.assetId+':'+item.position, assetId:item.assetId, symbol:item.symbol??'ETH', type, source:props.assets.find(a=>a.assetId===item.assetId)?.networkName??'EVM', date:item.blockTime,
       amount:item.amount, transfer:item, journal:null,
-      title:type === 'SELF' ? t('Между своими адресами','Between own addresses') :
-        type === 'IN' ? t('Получено','Received') : t('Отправлено','Sent')
+      title:type === 'SELF' ? t('betweenOwnAddresses') :
+        type === 'IN' ? t('received') : t('sent')
     }
   })
   const all = [...entries, ...transfers].sort((a,b) => Date.parse(b.date)-Date.parse(a.date))
@@ -97,8 +98,8 @@ function inspect(row:typeof rows.value[number]) {
 }
 
 function exportCsv() {
-  const headers = [t('Время UTC','UTC time'), t('Тип','Type'), t('Счёт','Account'), t('Направление','Direction'),
-    t('Сумма','Amount'),t('Актив','Asset'),t('ID актива','Asset ID'),t('Откуда','From'), t('Куда','To'), 'ID', t('Сделка','Deal'), t('Описание','Description')]
+  const headers = [t('utcTime'), t('type'), t('account'), t('direction'),
+    t('amount'),t('asset'),t('assetId'),t('from'), t('to'), 'ID', t('deal'), t('description')]
   // Quote delimiters, strip record controls and neutralize formula prefixes before opening in Excel.
   const escape = (input:string) => {
     const text = input.replace(/[\x00-\x1f]/g, ' ')
@@ -121,30 +122,30 @@ function exportCsv() {
 <template>
   <section class="panel activity">
     <div v-if="compact" class="page-head">
-      <h2>{{ t('Последние операции','Recent activity') }}</h2>
-      <RouterLink class="text-btn" to="/history">{{ t('Все','All') }}<ArrowRight :size="16"/></RouterLink>
+      <h2>{{ t('recentActivity') }}</h2>
+      <RouterLink class="text-btn" to="/history">{{ t('all') }}<ArrowRight :size="16"/></RouterLink>
     </div>
     <div v-else class="filters">
-      <label class="field search">{{ t('Поиск','Search') }}
-        <span><Search :size="16"/><input type="search" v-model="search" :placeholder="t('Хэш, адрес или сумма','Hash, address or amount')"/></span>
+      <label class="field search">{{ t('search') }}
+        <span><Search :size="16"/><input type="search" v-model="search" :placeholder="t('hashAddressOrAmount')"/></span>
       </label>
-      <label class="field">{{ t('Счёт','Account') }}
-        <select v-model="source"><option value="all">{{ t('Все','All') }}</option><option>P2P</option><option v-for="n in networks" :key="n.networkId">{{n.networkName}}</option></select>
+      <label class="field">{{ t('account') }}
+        <select v-model="source"><option value="all">{{ t('all') }}</option><option>P2P</option><option v-for="n in networks" :key="n.networkId">{{n.networkName}}</option></select>
       </label>
-      <label class="field">{{t('Актив','Asset')}}<select v-model="selectedAsset"><option value="all">{{t('Все','All')}}</option><option v-for="a in assets" :key="a.assetId" :value="String(a.assetId)">{{a.symbol}} · {{a.networkName}} · #{{a.assetId}}</option></select></label>
-      <label class="field">{{ t('Направление','Direction') }}
-        <select v-model="direction"><option value="all">{{ t('Все','All') }}</option><option value="IN">{{ t('Входящие','Incoming') }}</option>
-          <option value="OUT">{{ t('Исходящие','Outgoing') }}</option><option value="SELF">{{ t('Свои','Self') }}</option></select>
+      <label class="field">{{t('asset')}}<select v-model="selectedAsset"><option value="all">{{t('all')}}</option><option v-for="a in assets" :key="a.assetId" :value="String(a.assetId)">{{a.symbol}} · {{a.networkName}} · #{{a.assetId}}</option></select></label>
+      <label class="field">{{ t('direction') }}
+        <select v-model="direction"><option value="all">{{ t('all') }}</option><option value="IN">{{ t('incoming') }}</option>
+          <option value="OUT">{{ t('outgoing') }}</option><option value="SELF">{{ t('self') }}</option></select>
       </label>
-      <label class="field">{{ t('С','From') }}<input type="date" v-model="from" :max="until"/></label>
-      <label class="field">{{ t('По','To') }}<input type="date" v-model="until" :min="from"/></label>
+      <label class="field">{{ t('from2') }}<input type="date" v-model="from" :max="until"/></label>
+      <label class="field">{{ t('to2') }}<input type="date" v-model="until" :min="from"/></label>
     </div>
     <div v-if="!compact" class="page-head">
-      <small>{{ t('Показано операций', 'Activity shown') }} · {{ rows.length }}</small>
-      <button class="btn" :disabled="busy || !rows.length" @click="exportCsv"><Download :size="16"/>{{ t('Выгрузить показанные в CSV','Export visible rows as CSV') }}</button>
+      <small>{{ t('activityShown') }} · {{ rows.length }}</small>
+      <button class="btn" :disabled="busy || !rows.length" @click="exportCsv"><Download :size="16"/>{{ t('exportVisibleRowsAsCsv') }}</button>
     </div>
-    <div class="alert" v-if="error">{{ error }} <button @click="load">{{ t('Повторить','Retry') }}</button></div>
-    <p v-if="!rows.length" class="muted empty">{{ busy ? t('Загрузка…','Loading…') : t('Нет операций для отображения','No activity to show') }}</p>
+    <div class="alert" v-if="error">{{ error }} <button @click="load">{{ t('retry') }}</button></div>
+    <p v-if="!rows.length" class="muted empty">{{ busy ? t('loading') : t('noActivityToShow') }}</p>
     <button class="entry" v-for="row in rows" :key="row.id" @click="inspect(row)">
       <span class="symbol" :class="{income:row.type==='IN'}"><ArrowDownLeft v-if="row.type==='IN'"/><ArrowUpRight v-else-if="row.type==='OUT'"/><ArrowLeftRight v-else/></span>
       <span><b>{{ row.title }}</b><small>{{ row.source }} · {{ date(row.date) }}</small></span>
@@ -153,26 +154,26 @@ function exportCsv() {
       </span>
       <ChevronRight class="muted" :size="16"/>
     </button>
-    <button v-if="hasMore && !compact" class="btn more" :disabled="busy" @click="limit+=25">{{ t('Загрузить ещё','Load more') }}</button>
+    <button v-if="hasMore && !compact" class="btn more" :disabled="busy" @click="limit+=25">{{ t('loadMore') }}</button>
     <dialog ref="modal" class="panel">
       <div v-if="detail" class="stack">
-        <div class="page-head"><h2>{{ detail.title }}</h2><button class="icon-btn" @click="modal?.close()" :aria-label="t('Закрыть','Close')"><X/></button></div>
+        <div class="page-head"><h2>{{ detail.title }}</h2><button class="icon-btn" @click="modal?.close()" :aria-label="t('close')"><X/></button></div>
         <h3>{{ hidden ? '••••' : detail.amount }} {{detail.symbol}} · {{ detail.source }}</h3>
         <p class="muted">{{ date(detail.date) }}</p>
         <template v-if="detail.transfer">
-          <div class="field">{{ t('Отправитель','From') }}<code>{{ detail.transfer.from }}</code></div>
-          <div class="field">{{ t('Получатель','To') }}<code>{{ detail.transfer.to }}</code></div>
-          <p>{{ t('Блок','Block') }} {{ detail.transfer.blockNumber }}</p>
+          <div class="field">{{ t('from3') }}<code>{{ detail.transfer.from }}</code></div>
+          <div class="field">{{ t('to3') }}<code>{{ detail.transfer.to }}</code></div>
+          <p>{{ t('block2') }} {{ detail.transfer.blockNumber }}</p>
           <code>{{ detail.transfer.txHash }}</code>
-          <small v-if="detail.transfer.position>=0">{{t('Позиция события','Log position')}} · {{detail.transfer.position}}</small>
-          <button class="btn" @click="copy(detail.transfer.txHash)"><Copy :size="17"/>{{ t('Скопировать хэш','Copy hash') }}</button>
-          <a v-if="explorerLink(assets.find(a=>a.assetId===detail?.assetId),detail.transfer.txHash)" class="btn btn-primary" :href="explorerLink(assets.find(a=>a.assetId===detail?.assetId),detail.transfer.txHash)" target="_blank" rel="noopener noreferrer">{{t('Обозреватель','Explorer')}} <ArrowUpRight :size="18"/></a>
+          <small v-if="detail.transfer.position>=0">{{t('logPosition')}} · {{detail.transfer.position}}</small>
+          <button class="btn" @click="copy(detail.transfer.txHash)"><Copy :size="17"/>{{ t('copyHash') }}</button>
+          <a v-if="explorerLink(assets.find(a=>a.assetId===detail?.assetId),detail.transfer.txHash)" class="btn btn-primary" :href="explorerLink(assets.find(a=>a.assetId===detail?.assetId),detail.transfer.txHash)" target="_blank" rel="noopener noreferrer">{{t('explorer')}} <ArrowUpRight :size="18"/></a>
         </template>
         <template v-else-if="detail.journal">
           <p>{{ detail.journal.description }}</p>
-          <p v-if="!hidden">{{ t('Остаток после операции','Balance after transaction') }}: {{ detail.journal.balanceAfter }} ETH</p>
+          <p v-if="!hidden">{{ t('balanceAfterTransaction') }}: {{ detail.journal.balanceAfter }} ETH</p>
           <code>{{ detail.id }}</code>
-          <RouterLink v-if="detail.journal.dealId" :to="'/p2p/deals/'+detail.journal.dealId" class="btn">{{ t('Открыть сделку','Open deal') }}</RouterLink>
+          <RouterLink v-if="detail.journal.dealId" :to="'/p2p/deals/'+detail.journal.dealId" class="btn">{{ t('openDeal2') }}</RouterLink>
         </template>
       </div>
     </dialog>

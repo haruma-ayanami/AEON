@@ -2,7 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { ArrowLeft, ArrowUpRight, CircleCheck, Copy, Download, LoaderCircle, QrCode } from 'lucide-vue-next'
 import QRCode from 'qrcode'
-import { api, t } from '../api'
+import { api } from '../api'
+import { t } from '../i18n'
 import { assetBalance, copy, explorerLink, nativeAsset, previewTransfer, sendTransfer, shorten, walletError, type AddressInfo, type AssetInfo, type WalletInfo } from '../ethereum'
 
 const props = defineProps<{ items:(AddressInfo & {wallet:WalletInfo})[]; assets:AssetInfo[]; sending:boolean; selected?:string; selectedAsset?:number }>()
@@ -51,62 +52,62 @@ async function submit() {
 </script>
 <template>
   <div class="panel transfer stack">
-    <RouterLink class="text-btn" to="/wallet"><ArrowLeft :size="17"/>{{ t('Кошелёк', 'Wallet') }}</RouterLink>
+    <RouterLink class="text-btn" to="/wallet"><ArrowLeft :size="17"/>{{ t('wallet') }}</RouterLink>
     <div class="page-head">
-      <h1>{{ sending ? t('Отправить', 'Send') : t('Получить', 'Receive') }} {{asset.symbol}}</h1>
+      <h1>{{ sending ? t('send') : t('receive') }} {{asset.symbol}}</h1>
       <span class="test-label">{{asset.networkName}}</span>
     </div>
     <div v-if="!items.length" class="stack">
-      <p class="muted">{{ t('Сначала привяжите адрес Ethereum к кошельку.', 'Link an Ethereum address to your wallet first.') }}</p>
-      <RouterLink to="/wallet" class="btn btn-primary">{{ t('К кошельку', 'Open wallet') }}</RouterLink>
+      <p class="muted">{{ t('linkAnEthereumAddressToYourWalletFirst') }}</p>
+      <RouterLink to="/wallet" class="btn btn-primary">{{ t('openWallet') }}</RouterLink>
     </div>
     <div v-else-if="sent" class="stack">
-      <h3 class="row"><CircleCheck/>{{ t('Передано в сеть', 'Submitted to the network') }}</h3>
-      <p class="muted">{{ t('После финализации перевод появится в истории.', 'This transfer will appear in history once finalized.') }}</p>
-      <a v-if="explorerLink(asset,sent)" class="btn" :href="explorerLink(asset,sent)" target="_blank" rel="noopener noreferrer">{{t('Обозреватель','Explorer')}} <ArrowUpRight :size="18"/></a>
-      <RouterLink class="btn btn-primary" to="/history">{{ t('История операций', 'Activity') }}</RouterLink>
+      <h3 class="row"><CircleCheck/>{{ t('submittedToTheNetwork') }}</h3>
+      <p class="muted">{{ t('thisTransferWillAppearInHistoryOnceFinalized') }}</p>
+      <a v-if="explorerLink(asset,sent)" class="btn" :href="explorerLink(asset,sent)" target="_blank" rel="noopener noreferrer">{{t('explorer')}} <ArrowUpRight :size="18"/></a>
+      <RouterLink class="btn btn-primary" to="/history">{{ t('activity') }}</RouterLink>
     </div>
     <template v-else>
-      <label v-if="!preview" class="field">{{t('Актив','Asset')}}
+      <label v-if="!preview" class="field">{{t('asset')}}
         <select v-model="activeAsset" :disabled="busy" @change="amount='';error=''">
           <option v-for="a in assets" :key="a.assetId" :value="a.assetId">{{a.symbol}} · {{a.name}}</option>
         </select>
       </label>
-      <div v-if="asset.contractAddress" class="field">{{t('Контракт токена','Token contract')}}<code>{{asset.contractAddress}}</code></div>
-      <label v-if="!preview" class="field">{{ sending ? t('Отправитель', 'From') : t('Адрес получения', 'Receiving address') }}
+      <div v-if="asset.contractAddress" class="field">{{t('tokenContract')}}<code>{{asset.contractAddress}}</code></div>
+      <label v-if="!preview" class="field">{{ sending ? t('from3') : t('receivingAddress') }}
         <select :value="choice.addressId" :disabled="busy" @change="active=($event.target as HTMLSelectElement).value">
           <option v-for="item in items" :key="item.addressId" :value="item.addressId">{{ item.wallet.label }} · {{ shorten(item.address) }}</option>
         </select>
       </label>
       <div v-if="!sending" class="receive stack">
-        <img v-if="qr" :src="qr" width="216" height="216" :alt="t('QR-код адреса', 'Address QR code')"/>
+        <img v-if="qr" :src="qr" width="216" height="216" :alt="t('addressQrCode')"/>
         <QrCode v-else :size="64"/>
         <code>{{ choice.address }}</code>
-        <p class="muted">{{asset.networkName}}. {{ t('Принимайте только выбранный актив. Сверьте сеть и контракт токена с отправителем.', 'Only receive the selected asset. Confirm the network and token contract with the sender.') }}</p>
-        <button class="btn btn-primary" @click="copy(choice.address)"><Copy :size="17"/>{{ t('Скопировать адрес', 'Copy address') }}</button>
-        <a v-if="qr" class="text-btn" :href="qr" :download="asset.network+'-'+choice.address+'.png'"><Download :size="16"/>{{ t('Скачать QR-код', 'Download QR code') }}</a>
+        <p class="muted">{{asset.networkName}}. {{ t('onlyReceiveTheSelectedAssetConfirmTheNetworkAnd') }}</p>
+        <button class="btn btn-primary" @click="copy(choice.address)"><Copy :size="17"/>{{ t('copyAddress') }}</button>
+        <a v-if="qr" class="text-btn" :href="qr" :download="asset.network+'-'+choice.address+'.png'"><Download :size="16"/>{{ t('downloadQrCode') }}</a>
       </div>
       <form v-else class="stack" @submit.prevent="submit">
         <div v-if="error" class="alert" role="alert">{{ error }}</div>
         <template v-if="preview">
-          <div class="alert" v-if="flag" role="alert">{{ t('Метка риска AEON', 'AEON risk label') }}: {{ flag }}</div>
-          <div class="field">{{ t('Отправитель', 'From') }}<code>{{ preview.tx.from }}</code></div>
-          <div class="field">{{ t('Получатель', 'To') }}<code>{{ preview.recipient }}</code></div>
-          <div class="page-head"><span>{{ t('Сумма', 'Amount') }}</span><strong>{{ preview.amount }} {{preview.symbol}}</strong></div>
-          <div class="page-head"><span>{{ t('Оценка комиссии', 'Estimated fee') }}</span><strong>≈ {{ preview.fee }} {{preview.feeSymbol}}</strong></div>
-          <p class="muted">{{ t('Сверьте сеть, адрес и итоговую комиссию в расширении до подписания.', 'Check the network, address and final fee in your extension before signing.') }}</p>
-          <button type="button" class="text-btn" :disabled="busy" @click="preview=undefined">{{ t('Изменить', 'Edit') }}</button>
+          <div class="alert" v-if="flag" role="alert">{{ t('aeonRiskLabel') }}: {{ flag }}</div>
+          <div class="field">{{ t('from3') }}<code>{{ preview.tx.from }}</code></div>
+          <div class="field">{{ t('to3') }}<code>{{ preview.recipient }}</code></div>
+          <div class="page-head"><span>{{ t('amount') }}</span><strong>{{ preview.amount }} {{preview.symbol}}</strong></div>
+          <div class="page-head"><span>{{ t('estimatedFee') }}</span><strong>≈ {{ preview.fee }} {{preview.feeSymbol}}</strong></div>
+          <p class="muted">{{ t('checkTheNetworkAddressAndFinalFeeInYour') }}</p>
+          <button type="button" class="text-btn" :disabled="busy" @click="preview=undefined">{{ t('edit') }}</button>
         </template>
         <template v-else>
-          <label class="field">{{ t('Адрес получателя', 'Recipient address') }}
+          <label class="field">{{ t('recipientAddress') }}
             <input v-model.trim="recipient" required spellcheck="false" :disabled="busy" autocomplete="off" placeholder="0x…" maxlength="42"/>
           </label>
-          <label class="field">{{ t('Сумма', 'Amount') }} · {{asset.symbol}}
+          <label class="field">{{ t('amount') }} · {{asset.symbol}}
             <input v-model.trim="amount" required inputmode="decimal" :disabled="busy" placeholder="0.00"/>
-            <small v-if="balance?.amount!==null && balance?.amount!==undefined">{{ t('Последний баланс', 'Last balance') }} · {{ balance.amount }} {{asset.symbol}}</small>
+            <small v-if="balance?.amount!==null && balance?.amount!==undefined">{{ t('lastBalance') }} · {{ balance.amount }} {{asset.symbol}}</small>
           </label>
         </template>
-        <button class="btn btn-primary" :disabled="busy"><LoaderCircle v-if="busy" class="spin" :size="17"/>{{ preview ? t('Подписать в кошельке', 'Sign in wallet') : t('Проверить перевод', 'Review transfer') }}</button>
+        <button class="btn btn-primary" :disabled="busy"><LoaderCircle v-if="busy" class="spin" :size="17"/>{{ preview ? t('signInWallet') : t('reviewTransfer') }}</button>
       </form>
     </template>
   </div>

@@ -2,10 +2,10 @@
 import { onUnmounted,ref } from 'vue'
 import { ShieldCheck, Download } from 'lucide-vue-next'
 import { recoveryCodes } from './recovery'
-import { t } from '../api'
+import { t } from '../i18n'
 const saved=ref(false)
 function download(){
-  const blob=new Blob(['AEON · '+t('одноразовые резервные коды','single-use recovery codes')+'\n\n'+recoveryCodes.value.join('\n')+'\n'],{type:'text/plain;charset=utf-8'})
+  const blob=new Blob(['AEON · '+t('singleUseRecoveryCodes')+'\n\n'+recoveryCodes.value.join('\n')+'\n'],{type:'text/plain;charset=utf-8'})
   const url=URL.createObjectURL(blob)
   const link=document.createElement('a')
   link.href=url
@@ -18,16 +18,16 @@ onUnmounted(()=>{recoveryCodes.value=[]})
 <template>
   <section class="recovery-codes">
     <ShieldCheck :size="30"/>
-    <h1>{{t('Сохраните резервные коды','Save your recovery codes')}}</h1>
+    <h1>{{t('saveYourRecoveryCodes')}}</h1>
     <template v-if="recoveryCodes.length">
-      <p>{{t('Каждый код можно использовать один раз для входа или восстановления доступа. Сохраните их в надёжном месте отдельно от устройства с аутентификатором. После закрытия этой страницы коды исчезнут.','Each code can be used once to sign in or recover access. Store them securely, separately from your authenticator device. Codes disappear when you leave this page.')}}</p>
+      <p>{{t('eachCodeCanBeUsedOnceToSignIn')}}</p>
       <div class="codes"><code v-for="code in recoveryCodes" :key="code">{{code}}</code></div>
-      <button class="btn" @click="download"><Download :size="16"/>{{t('Скачать коды','Download codes')}}</button>
-      <label class="row"><input type="checkbox" v-model="saved"/>{{t('Я сохранил коды','I saved these codes')}}</label>
-      <RouterLink v-if="saved" class="btn btn-primary" to="/login">{{t('Перейти ко входу','Continue to sign in')}}</RouterLink>
-      <button v-else class="btn btn-primary" disabled>{{t('Перейти ко входу','Continue to sign in')}}</button>
+      <button class="btn" @click="download"><Download :size="16"/>{{t('downloadCodes')}}</button>
+      <label class="row"><input type="checkbox" v-model="saved"/>{{t('iSavedTheseCodes')}}</label>
+      <RouterLink v-if="saved" class="btn btn-primary" to="/login">{{t('continueToSignIn')}}</RouterLink>
+      <button v-else class="btn btn-primary" disabled>{{t('continueToSignIn')}}</button>
     </template>
-    <template v-else><p>{{t('Коды здесь больше не хранятся. Войдите с приложением-аутентификатором и создайте новый набор в разделе безопасности.','No recovery codes are stored here. Sign in with your authenticator and generate a new set in Security.')}}</p><RouterLink class="btn" to="/login">{{t('Войти','Sign in')}}</RouterLink></template>
+    <template v-else><p>{{t('noRecoveryCodesAreStoredHereSignInWith')}}</p><RouterLink class="btn" to="/login">{{t('signIn')}}</RouterLink></template>
   </section>
 </template>
 <style scoped>

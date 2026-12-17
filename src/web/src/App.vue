@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useDocumentVisibility, useEventListener, useIntervalFn, useOnline } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeftRight, Bell, ChartNoAxesCombined, CircleAlert, CircleCheck, CircleHelp, Gavel, History, LogOut, Menu, Settings, ShieldCheck, UserRound, Wallet, X } from 'lucide-vue-next'
-import { lang, logout, me, notify, post, refreshMe, signIn, t, toast, type TokenPair } from './api'
+import { logout, me, notify, post, refreshMe, signIn, toast, type TokenPair } from './api'
+import { lang, t } from './i18n'
 import Brand from './components/Brand.vue'
 import Preferences from './components/Preferences.vue'
 import Globe from './components/Globe.vue'
@@ -25,17 +27,17 @@ async function switchDemo(account:string) {
 const menu = ref(false)
 const help = ref<HTMLDialogElement>()
 const nav = computed(() => [
-  { to: '/wallet', name: t('Кошелёк', 'Wallet'), icon: Wallet },
-  ...(import.meta.env.VITE_NATIVE_CHAINS_ENABLED==='true' ? [{ to: '/native', name: t('Bitcoin · Solana', 'Bitcoin · Solana'), icon: Wallet }] : []),
-  { to: '/history', name: t('История', 'History'), icon: History },
-  { to: '/p2p', name: t('P2P-рынок', 'P2P market'), icon: ArrowLeftRight },
-  { to: '/analytics', name: t('Аналитика', 'Analytics'), icon: ChartNoAxesCombined },
-  { to: '/notifications', name: t('Уведомления', 'Notifications'), icon: Bell },
-  { to: '/profile', name: t('Профиль', 'Profile'), icon: UserRound },
-  { to: '/security', name: t('Безопасность', 'Security'), icon: ShieldCheck },
-  ...(me.value?.role === 'ADMIN' ? [{ to: '/admin', name: t('Управление', 'Admin'), icon: Settings }] : []),
+  { to: '/wallet', name: t('wallet'), icon: Wallet },
+  ...(import.meta.env.VITE_NATIVE_CHAINS_ENABLED==='true' ? [{ to: '/native', name: t('bitcoinSolana'), icon: Wallet }] : []),
+  { to: '/history', name: t('history'), icon: History },
+  { to: '/p2p', name: t('p2pMarket2'), icon: ArrowLeftRight },
+  { to: '/analytics', name: t('analytics'), icon: ChartNoAxesCombined },
+  { to: '/notifications', name: t('notifications'), icon: Bell },
+  { to: '/profile', name: t('profile'), icon: UserRound },
+  { to: '/security', name: t('security'), icon: ShieldCheck },
+  ...(me.value?.role === 'ADMIN' ? [{ to: '/admin', name: t('admin'), icon: Settings }] : []),
   ...(me.value && ['ARBITER', 'ADMIN'].includes(me.value.role)
-    ? [{ to: '/p2p/arbitration', name: t('Арбитраж', 'Arbitration'), icon: Gavel }] : []),
+    ? [{ to: '/p2p/arbitration', name: t('arbitration'), icon: Gavel }] : []),
 ])
 const active = computed(() => {
   if (['/receive', '/send'].includes(route.path)) return '/wallet'
@@ -43,46 +45,36 @@ const active = computed(() => {
 })
 watch([() => route.path, lang], () => {
   menu.value = false
-  document.title = (nav.value.find(item => item.to === active.value)?.name ?? t('Вход','Sign in')) + ' · AEON'
+  document.title = (nav.value.find(item => item.to === active.value)?.name ?? t('signIn2')) + ' · AEON'
 }, { immediate: true })
-const offline = ref(!navigator.onLine)
-function connection() { offline.value = !navigator.onLine }
+const online = useOnline()
+const visibility = useDocumentVisibility()
+const offline = computed(() => !online.value)
 function closeMenu(event: KeyboardEvent) { if (event.key === 'Escape') menu.value = false }
-let poll = 0
-onMounted(() => {
-  window.addEventListener('keydown', closeMenu)
-  window.addEventListener('offline', connection)
-  window.addEventListener('online', connection)
-  poll = window.setInterval(() => {
-    if (me.value && !document.hidden && !offline.value) refreshMe().catch(() => {})
-  }, 60000)
-})
-onUnmounted(() => {
-  window.removeEventListener('keydown', closeMenu)
-  window.removeEventListener('offline', connection)
-  window.removeEventListener('online', connection)
-  clearInterval(poll)
-})
+useEventListener(window, 'keydown', closeMenu)
+useIntervalFn(() => {
+  if (me.value && visibility.value === 'visible' && online.value) refreshMe().catch(() => {})
+}, 60000)
 </script>
 <template>
-  <div v-if="offline" role="alert" class="offline">{{ t('Нет подключения к сети', 'You are offline') }}</div>
+  <div v-if="offline" role="alert" class="offline">{{ t('youAreOffline') }}</div>
   <div v-if="route.meta.guest" class="welcome">
     <section class="intro">
       <div class="intro-top"><Brand/><Preferences/></div>
       <Globe/>
       <div class="intro-copy">
-        <p class="eyebrow">{{ t('Кошелёк · P2P · Аналитика','Wallet · P2P · Analytics') }}</p>
-        <h2>{{ t('Все ваши активы в одной системе', 'All your assets in one place') }}</h2>
-        <p>{{ t('Кошелёк, P2P и аналитика в тестовой среде. Здесь используются только тестовые активы.', 'Wallet, P2P and analytics in a test environment. All assets here are for testing only.') }}</p>
+        <p class="eyebrow">{{ t('walletP2pAnalytics') }}</p>
+        <h2>{{ t('allYourAssetsInOnePlace') }}</h2>
+        <p>{{ t('walletP2pAndAnalyticsInATestEnvironmentAll') }}</p>
       </div>
     </section>
     <main class="auth-main"><RouterView /></main>
   </div>
   <div v-else-if="me" class="shell">
-    <button class="nav-overlay" v-if="menu" :aria-label="t('Закрыть', 'Close')" @click="menu=false"/>
+    <button class="nav-overlay" v-if="menu" :aria-label="t('close')" @click="menu=false"/>
     <aside class="sidebar" :class="{ opened: menu }">
       <div class="sidebar-top"><RouterLink to="/wallet" @click="menu=false"><Brand/></RouterLink>
-        <button class="icon-btn mobile" @click="menu=false" :aria-label="t('Закрыть', 'Close')"><X/></button>
+        <button class="icon-btn mobile" @click="menu=false" :aria-label="t('close')"><X/></button>
       </div>
       <nav>
         <RouterLink v-for="item in nav" :key="item.to" :to="item.to" :class="{selected: active === item.to}"
@@ -93,41 +85,41 @@ onUnmounted(() => {
       </nav>
       <div class="nav-end">
         <div v-if="me.isDemo" class="demo-switch">
-          <small>{{t('Участник демонстрации','Demo participant')}}</small>
+          <small>{{t('demoParticipant')}}</small>
           <div class="row"><button v-for="name in ['Alice','Bob','Admin']" :key="name" class="btn"
             :class="{'btn-primary':me.nickname===name.toLowerCase()}" :disabled="switching"
             @click="switchDemo(name.toLowerCase())">{{name}}</button></div>
         </div>
         <div class="network-info">
-          <span class="test-label">{{ t('Тестовая сеть','Testnet') }}</span>
-          <p>{{ t('Используйте только тестовые активы.', 'Use test assets only.') }}</p>
+          <span class="test-label">{{ t('testnet') }}</span>
+          <p>{{ t('useTestAssetsOnly') }}</p>
         </div>
-        <button class="help-btn" @click="help?.showModal()"><CircleHelp :size="18"/>{{ t('Помощь', 'Help') }}</button>
+        <button class="help-btn" @click="help?.showModal()"><CircleHelp :size="18"/>{{ t('help') }}</button>
         <div class="user-chip">
           <RouterLink to="/profile" @click="menu=false">
             <span class="avatar">{{ me.nickname.slice(0,2).toUpperCase() }}</span>
             <span class="identity"><b>{{ me.nickname }}</b><small>{{ me.email }}</small></span>
           </RouterLink>
-          <button class="icon-btn" :aria-label="t('Выйти', 'Sign out')" @click="logout"><LogOut :size="17"/></button>
+          <button class="icon-btn" :aria-label="t('signOut')" @click="logout"><LogOut :size="17"/></button>
         </div>
       </div>
     </aside>
     <div class="workspace">
       <header class="topbar">
-        <button class="icon-btn mobile" @click="menu=true" :aria-label="t('Меню', 'Menu')"><Menu :size="20"/></button>
+        <button class="icon-btn mobile" @click="menu=true" :aria-label="t('menu')"><Menu :size="20"/></button>
         <RouterLink to="/wallet" class="mobile"><Brand/></RouterLink>
-        <span class="test-label" :title="t('Тестовая сеть','Testnet')">{{ me.isDemo ? t('Демо · P2P', 'Demo · P2P') : t('Тестовые сети','Test networks') }}</span>
+        <span class="test-label" :title="t('testnet')">{{ me.isDemo ? t('demoP2p') : t('testNetworks') }}</span>
         <Search :nav="nav"/>
         <Preferences/>
-        <RouterLink class="icon-btn bell" to="/notifications" :aria-label="t('Уведомления', 'Notifications')"><Bell :size="19"/><i v-if="me.unread"/></RouterLink>
+        <RouterLink class="icon-btn bell" to="/notifications" :aria-label="t('notifications')"><Bell :size="19"/><i v-if="me.unread"/></RouterLink>
       </header>
       <main class="content"><RouterView :key="me.userId"/></main>
     </div>
     <dialog ref="help" class="panel help-dialog">
-      <div class="page-head"><h2>{{ t('Как работает AEON', 'Using AEON') }}</h2><button class="icon-btn" :aria-label="t('Закрыть', 'Close')" @click="help?.close()"><X/></button></div>
-      <p>{{ t('Выберите тестовую сеть, создайте кошелёк и подтвердите адрес подписью в расширении. Приватные ключи остаются у вас.', 'Choose a test network, create a wallet and confirm its address by signing in your extension. Your keys stay with you.') }}</p>
-      <p>{{ t('Баланс и история обновляются после финализации блоков. В историю входят прямые переводы и события зарегистрированных токенов с начала наблюдения.', 'Balances update after block finalization. History includes direct transfers and registered token events since tracking began.') }}</p>
-      <p>{{ t('Для сделок P2P используется отдельный учебный счёт. Не переводите реальные деньги.', 'P2P deals use a separate practice account. Do not send real money.') }}</p>
+      <div class="page-head"><h2>{{ t('usingAeon') }}</h2><button class="icon-btn" :aria-label="t('close')" @click="help?.close()"><X/></button></div>
+      <p>{{ t('chooseATestNetworkCreateAWalletAndConfirm') }}</p>
+      <p>{{ t('balancesUpdateAfterBlockFinalizationHistoryIncludesDirectTransfers') }}</p>
+      <p>{{ t('p2pDealsUseASeparatePracticeAccountDoNot') }}</p>
     </dialog>
   </div>
   <div v-else class="splash"><Brand/></div>

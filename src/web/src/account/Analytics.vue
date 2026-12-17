@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed,ref,watch } from 'vue'
 import { ArrowDownLeft, ArrowUpRight, Search, ShieldCheck } from 'lucide-vue-next'
-import { api,t,notify,lang } from '../api'
+import { api, notify } from '../api'
+import { t, lang } from '../i18n'
 import MarketOverview from './marketOverview.vue'
 
 interface Point { date:string;available:number;inflow:number;outflow:number }
@@ -42,23 +43,23 @@ async function check(){
 </script>
 <template>
   <section class="account">
-    <div class="page-head"><h1 class="page-title">{{t('Аналитика','Analytics')}}</h1>
-      <div class="ac-tabs"><button v-for="n in [7,30,90,365]" :key="n" :class="{active:days===n}" :disabled="loading" @click="days=n">{{n}} {{t('д','d')}}</button></div>
+    <div class="page-head"><h1 class="page-title">{{t('analytics')}}</h1>
+      <div class="ac-tabs"><button v-for="n in [7,30,90,365]" :key="n" :class="{active:days===n}" :disabled="loading" @click="days=n">{{n}} {{t('d')}}</button></div>
     </div>
     <MarketOverview/>
     <template v-if="data">
       <div class="ac-stats">
-        <div v-for="item in [[t('Доступно','Available'),shown(data.available)],[t('В резерве','Reserved'),shown(data.locked)],['Ethereum Sepolia',data.chain===null?'—':shown(data.chain)],[t('Объём P2P','P2P volume'),shown(data.volume)]]" :key="item[0]" class="panel">
+        <div v-for="item in [[t('available'),shown(data.available)],[t('reserved'),shown(data.locked)],['Ethereum Sepolia',data.chain===null?'—':shown(data.chain)],[t('p2pVolume'),shown(data.volume)]]" :key="item[0]" class="panel">
           <small>{{item[0]}}</small><strong>{{item[1]}} <small>ETH</small></strong>
         </div>
       </div>
       <section class="panel ac-flow">
-        <div class="ac-split"><h2>{{t('Доступный баланс','Available balance')}}</h2><small>{{t('Учебный счёт · по дням UTC','Practice account · daily UTC')}}</small></div>
+        <div class="ac-split"><h2>{{t('availableBalance')}}</h2><small>{{t('practiceAccountDailyUtc')}}</small></div>
         <div v-if="selected" class="ac-split">
           <b>{{label(selected.date)}} · {{shown(selected.available)}} ETH</b>
           <small>+{{shown(selected.inflow)}} / −{{shown(selected.outflow)}} ETH</small>
         </div>
-        <svg v-if="points.length" viewBox="0 0 800 200" preserveAspectRatio="none" class="ac-chart" @pointermove="track" @pointerleave="cursor=-1" role="img" :aria-label="t('Изменение баланса','Balance history')">
+        <svg v-if="points.length" viewBox="0 0 800 200" preserveAspectRatio="none" class="ac-chart" @pointermove="track" @pointerleave="cursor=-1" role="img" :aria-label="t('balanceHistory')">
           <defs><linearGradient id="ac-fill" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient></defs>
           <line v-for="n in 5" :key="n" x1="0" x2="800" :y1="(n-1)*45+10" :y2="(n-1)*45+10" stroke="var(--line)" stroke-dasharray="4 5"/>
           <path :d="line+' L800 195 L0 195 Z'" fill="url(#ac-fill)"/>
@@ -66,34 +67,34 @@ async function check(){
           <line v-if="cursor>=0" :x1="x(cursor)" :x2="x(cursor)" y1="0" y2="195" stroke="currentColor"/>
         </svg>
         <div v-if="points.length" class="ac-split"><small v-for="i in [0,Math.floor(points.length/2),points.length-1]" :key="i">{{label(points[i].date)}}</small></div>
-        <div class="ac-split"><span class="row"><ArrowDownLeft class="ac-good" :size="18"/>{{t('Зачислено','Credits')}} · {{total('inflow')}} ETH</span>
-          <span class="row"><ArrowUpRight :size="18"/>{{t('Списано','Debits')}} · {{total('outflow')}} ETH</span></div>
+        <div class="ac-split"><span class="row"><ArrowDownLeft class="ac-good" :size="18"/>{{t('credits')}} · {{total('inflow')}} ETH</span>
+          <span class="row"><ArrowUpRight :size="18"/>{{t('debits')}} · {{total('outflow')}} ETH</span></div>
       </section>
       <div class="ac-grid">
         <section class="panel ac-flow">
-          <h2>{{t('Рынок P2P','P2P market')}}</h2>
-          <div class="ac-split"><span>{{t('Ваши завершённые сделки','Your completed deals')}}</span><b>{{data.completed}}</b></div>
+          <h2>{{t('p2pMarket')}}</h2>
+          <div class="ac-split"><span>{{t('yourCompletedDeals')}}</span><b>{{data.completed}}</b></div>
           <template v-if="data.market">
-            <p>{{t('Цена за ETH по последним сделкам периода','ETH price from recent trades in this period')}} · {{data.market.count}}</p>
+            <p>{{t('ethPriceFromRecentTradesInThisPeriod')}} · {{data.market.count}}</p>
             <strong>{{shown(data.market.average)}} ₽</strong>
-            <small>{{t('Диапазон','Range')}} · {{shown(data.market.low)}} — {{shown(data.market.high)}} ₽</small>
+            <small>{{t('range')}} · {{shown(data.market.low)}} — {{shown(data.market.high)}} ₽</small>
           </template>
-          <p v-else>{{t('Средняя цена и диапазон появятся после первой завершённой сделки на рынке.','The price range and average will appear after the first completed market trade.')}}</p>
-          <RouterLink class="btn" to="/p2p">{{t('Перейти на рынок','Explore market')}}</RouterLink>
+          <p v-else>{{t('thePriceRangeAndAverageWillAppearAfterThe')}}</p>
+          <RouterLink class="btn" to="/p2p">{{t('exploreMarket')}}</RouterLink>
         </section>
         <form class="panel ac-flow" @submit.prevent="check">
-          <h2><ShieldCheck :size="20"/>{{t('Проверка адреса','Address check')}}</h2>
-          <p>{{t('Оценка учитывает только ваши переводы, привязанные адреса и локальные метки модератора.','The score only considers your transfers, linked addresses and local moderator labels.')}}</p>
+          <h2><ShieldCheck :size="20"/>{{t('addressCheck')}}</h2>
+          <p>{{t('theScoreOnlyConsidersYourTransfersLinkedAddressesAnd')}}</p>
           <input required placeholder="0x…" aria-label="Ethereum" v-model.trim="address" maxlength="42" pattern="0x[0-9a-fA-F]{40}" @input="risk=undefined"/>
-          <button class="btn" :disabled="checking"><Search :size="16"/>{{t('Проверить','Check')}}</button>
+          <button class="btn" :disabled="checking"><Search :size="16"/>{{t('check')}}</button>
           <template v-if="risk">
-            <b>{{t('Риск','Risk')}} · {{risk.score}} / 100</b>
+            <b>{{t('risk')}} · {{risk.score}} / 100</b>
             <meter min="0" max="100" low="30" high="70" optimum="0" :value="risk.score"/>
-            <p>{{risk.flag || (risk.own?t('Ваш подтверждённый адрес','Your verified address'):risk.known?t('Вы уже переводили на этот адрес','Previous recipient'):t('Новый адрес. Сверьте его с получателем.','New address. Confirm it with the recipient.'))}}</p>
+            <p>{{risk.flag || (risk.own?t('yourVerifiedAddress'):risk.known?t('previousRecipient'):t('newAddressConfirmItWithTheRecipient'))}}</p>
           </template>
         </form>
       </div>
     </template>
-    <p v-else-if="loading">{{t('Загрузка…','Loading…')}}</p>
+    <p v-else-if="loading">{{t('loading')}}</p>
   </section>
 </template>

@@ -51,5 +51,7 @@ jobs:
           cache-dependency-path: src/web/pnpm-lock.yaml
       - run: pnpm --dir src/web install --frozen-lockfile
       - run: pnpm --dir src/web build
+      - run: pnpm --dir src/web check:i18n
+      - run: pnpm --dir src/web check:utils
       - name: Check exact token encoding
         run: node src/web/scripts/check-token-transfers.mjs

@@ -2,7 +2,8 @@
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AlertCircle, ArrowRight, Eye, EyeOff, Fingerprint, LoaderCircle, MailCheck, ShieldCheck } from 'lucide-vue-next'
-import { api, ApiError, notify, post, signIn, t, type TokenPair } from './api'
+import { api, ApiError, notify, post, signIn, type TokenPair } from './api'
+import { t } from './i18n'
 import {loginPasskey,passkeysSupported} from './passkeys'
 async function passkeyLogin(){
   if(loading.value)return
@@ -10,7 +11,7 @@ async function passkeyLogin(){
   usingPasskey.value=true
   error.value=''
   try { await signIn(await loginPasskey()); await finishLogin() }
-  catch(e){error.value=(e as Error).name==='NotAllowedError'?t('Вход отменён. Попробуйте снова.','Sign-in cancelled. Try again.'):(e as Error).message}
+  catch(e){error.value=(e as Error).name==='NotAllowedError'?t('signInCancelledTryAgain'):(e as Error).message}
   finally{loading.value=false;usingPasskey.value=false}
 }
 
@@ -79,11 +80,11 @@ async function submit(account?: string) {
     } else if (confirm.value && resend.value) {
       await post('/auth/resend', { email:email.value, password:password.value })
       resend.value = false
-      notify(t('Проверьте почту', 'Check your email'))
+      notify(t('checkYourEmail'))
     } else if (confirm.value) {
       await post('/auth/confirm', { token:token.value.trim() })
       await router.replace('/login')
-      notify(t('Почта подтверждена. Теперь можно войти.', 'Email confirmed. You can now sign in.'))
+      notify(t('emailConfirmedYouCanNowSignIn'))
     } else await login()
   } catch (e) {
     const status = e instanceof ApiError ? e.status : 0
@@ -91,10 +92,10 @@ async function submit(account?: string) {
       twoFactor.value = true
       code.value = ''
     } else if (status === 401) error.value = twoFactor.value
-      ? t('Неверный код или данные для входа.', 'Invalid code or credentials.')
-      : t('Проверьте почту, пароль и подтверждение аккаунта.', 'Check your email, password and account confirmation.')
-    else if (status === 400 && confirm.value) error.value = t('Неверный или просроченный код.', 'Invalid or expired code.')
-    else if (status === 409 && register.value) error.value = t('Почта или никнейм уже заняты.', 'Email or nickname already in use.')
+      ? t('invalidCodeOrCredentials')
+      : t('checkYourEmailPasswordAndAccountConfirmation')
+    else if (status === 400 && confirm.value) error.value = t('invalidOrExpiredCode')
+    else if (status === 409 && register.value) error.value = t('emailOrNicknameAlreadyInUse')
     else error.value = (e as Error).message
   } finally { loading.value = false }
 }
@@ -103,90 +104,90 @@ async function submit(account?: string) {
 <template>
   <Security v-if="recovery" inline-recovery :initial-email="email" @close="recovery=false;password=''"/>
   <div v-else class="auth-box">
-    <span class="test-label">{{ t('Тестовая сеть', 'Testnet') }}</span>
-    <h1>{{ register ? t('Создать аккаунт','Create account') : confirm ? t('Подтвердите почту','Confirm your email') :
-      twoFactor ? t('Подтвердите вход', 'Verify sign-in') : t('Вход','Sign in') }}</h1>
+    <span class="test-label">{{ t('testnet') }}</span>
+    <h1>{{ register ? t('createAccount') : confirm ? t('confirmYourEmail') :
+      twoFactor ? t('verifySignIn') : t('signIn2') }}</h1>
     <p class="muted" v-if="confirm">
-      {{ t('Вставьте код из письма. Он действует 30 минут.', 'Paste the code from your email. It expires in 30 minutes.') }}
+      {{ t('pasteTheCodeFromYourEmailItExpiresIn') }}
       <span v-if="options.localMail" class="local-mail">
-        {{ t('Локальные письма сохраняются в папке', 'Local emails are saved in') }}
+        {{ t('localEmailsAreSavedIn') }}
         <code>%LOCALAPPDATA%\AEON\maildrop</code>
       </span>
     </p>
-    <p v-else-if="twoFactor" class="muted">{{ t('Введите 6 цифр из приложения или одноразовый резервный код.', 'Enter 6 digits from your authenticator app or a single-use recovery code.') }}</p>
-    <p v-else class="muted">{{ register ? t('Есть аккаунт?', 'Already registered?') : t('Нет аккаунта?', 'No account yet?') }}
-      <RouterLink :to="register ? '/login' : '/register'">{{ register ? t('Войти', 'Sign in') : t('Создать', 'Create one') }}</RouterLink>
+    <p v-else-if="twoFactor" class="muted">{{ t('enter6DigitsFromYourAuthenticatorAppOrA') }}</p>
+    <p v-else class="muted">{{ register ? t('alreadyRegistered') : t('noAccountYet') }}
+      <RouterLink :to="register ? '/login' : '/register'">{{ register ? t('signIn') : t('createOne') }}</RouterLink>
     </p>
     <form class="stack" :aria-busy="loading" @submit.prevent="submit()">
       <div v-if="error" class="alert" role="alert"><AlertCircle :size="18"/>{{ error }}</div>
-      <label v-if="register" class="field">{{ t('Никнейм', 'Nickname') }}
+      <label v-if="register" class="field">{{ t('nickname') }}
         <input v-model.trim="nickname" autocomplete="nickname" required maxlength="32" pattern="[a-zA-Z0-9_]{3,32}" placeholder="alex_24"/>
-        <small>{{ t('3–32 символа: латинские буквы, цифры и _', '3–32 letters, numbers or underscores') }}</small>
+        <small>{{ t('332LettersNumbersOrUnderscores') }}</small>
       </label>
       <template v-if="!twoFactor && (!confirm || resend)">
-        <label class="field">{{ t('Электронная почта', 'Email') }}
+        <label class="field">{{ t('email') }}
           <input v-model.trim="email" type="email" maxlength="254" required autocomplete="username" placeholder="name@example.com"/>
         </label>
         <div class="field">
-          <div class="password-caption"><label for="password">{{ t('Пароль','Password') }}</label>
-            <a v-if="!register && !confirm" href="#/recovery" @click.exact.prevent="recovery=true">{{ t('Забыли пароль?', 'Forgot password?') }}</a>
+          <div class="password-caption"><label for="password">{{ t('password') }}</label>
+            <a v-if="!register && !confirm" href="#/recovery" @click.exact.prevent="recovery=true">{{ t('forgotPassword') }}</a>
           </div>
           <div class="password-wrap">
             <input id="password" v-model="password" :type="visible ? 'text' : 'password'" required
               :minlength="register ? 12 : 1" maxlength="128" :autocomplete="register ? 'new-password' : 'current-password'" placeholder="••••••••••••"/>
-            <button type="button" class="icon-btn" @click="visible=!visible" :aria-label="visible ? t('Скрыть пароль','Hide password') : t('Показать пароль','Show password')">
+            <button type="button" class="icon-btn" @click="visible=!visible" :aria-label="visible ? t('hidePassword') : t('showPassword')">
               <EyeOff v-if="visible" :size="18"/><Eye v-else :size="18"/>
             </button>
           </div>
-          <small v-if="register">{{ t('Не менее 12 символов','At least 12 characters') }}</small>
+          <small v-if="register">{{ t('atLeast12Characters') }}</small>
           <div v-if="register && password" class="strength" :class="'quality-'+quality">
             <i v-for="i in 3" :key="i" :class="{filled:i<=quality}"/>
-            <small aria-live="polite">{{ quality===1 ? t('Слабый','Weak') : quality===2 ? t('Средний','Fair') : t('Надёжный','Strong') }}</small>
+            <small aria-live="polite">{{ quality===1 ? t('weak') : quality===2 ? t('fair') : t('strong') }}</small>
           </div>
         </div>
       </template>
-      <label v-if="twoFactor" class="field">{{ t('Одноразовый код', 'One-time code') }}
+      <label v-if="twoFactor" class="field">{{ t('oneTimeCode') }}
         <input v-model.trim="code" class="otp" required autocomplete="one-time-code" pattern="([0-9]{6}|[0-9A-Fa-f]{5}(-[0-9A-Fa-f]{5}){3})" maxlength="24" placeholder="000000"/>
       </label>
-      <label v-if="confirm && !resend" class="field">{{ t('Код подтверждения','Confirmation code') }}
+      <label v-if="confirm && !resend" class="field">{{ t('confirmationCode') }}
         <textarea v-model.trim="token" rows="4" required maxlength="1024" spellcheck="false" autocomplete="one-time-code"/>
       </label>
       <div v-if="register" class="consent">
-        <input id="terms" type="checkbox" v-model="acceptedTerms" required :aria-label="t('Принимаю учебные условия AEON', 'I accept the AEON practice terms')"/>
-        <span><label for="terms">{{ t('Принимаю ', 'I accept the ') }}</label>
-          <button type="button" @click="terms?.showModal()">{{ t('условия учебной платформы AEON','AEON practice terms') }}</button>
+        <input id="terms" type="checkbox" v-model="acceptedTerms" required :aria-label="t('iAcceptTheAeonPracticeTerms')"/>
+        <span><label for="terms">{{ t('iAcceptThe') }}</label>
+          <button type="button" @click="terms?.showModal()">{{ t('aeonPracticeTerms') }}</button>
         </span>
       </div>
       <button class="btn btn-primary" :disabled="loading || (register && !acceptedTerms)">
         <LoaderCircle v-if="loading && !usingPasskey" class="spin" :size="18"/>
-        {{ loading && !usingPasskey ? t('Подождите…','Please wait…') : resend ? t('Отправить ещё раз', 'Send again') : confirm ? t('Подтвердить', 'Confirm') : register ? t('Создать аккаунт', 'Create account') : t('Войти', 'Sign in') }}
+        {{ loading && !usingPasskey ? t('pleaseWait') : resend ? t('sendAgain') : confirm ? t('confirm') : register ? t('createAccount') : t('signIn') }}
         <template v-if="!loading"><ShieldCheck v-if="twoFactor" :size="17"/><ArrowRight v-else :size="18"/></template>
       </button>
-      <button v-if="confirm" type="button" class="text-btn" @click="resend=!resend;error=''">{{ resend ? t('Ввести код','Enter code') : t('Не пришло письмо?', 'Didn’t get an email?') }}</button>
-      <button v-if="twoFactor" type="button" class="text-btn" @click="twoFactor=false;code='';error=''">{{ t('Назад', 'Back') }}</button>
-      <RouterLink v-if="confirm" to="/login" class="text-btn">{{ t('Вернуться ко входу', 'Back to sign in') }}</RouterLink>
+      <button v-if="confirm" type="button" class="text-btn" @click="resend=!resend;error=''">{{ resend ? t('enterCode') : t('didnTGetAnEmail') }}</button>
+      <button v-if="twoFactor" type="button" class="text-btn" @click="twoFactor=false;code='';error=''">{{ t('back') }}</button>
+      <RouterLink v-if="confirm" to="/login" class="text-btn">{{ t('backToSignIn2') }}</RouterLink>
     </form>
     <div v-if="!register && !confirm && !twoFactor && passkeysSupported" class="passkey-access">
-      <div class="auth-divider"><span>{{t('или','or')}}</span></div>
+      <div class="auth-divider"><span>{{t('or')}}</span></div>
       <button class="btn passkey-button" :disabled="loading" @click="passkeyLogin">
         <LoaderCircle v-if="usingPasskey" class="spin" :size="19"/><Fingerprint v-else :size="19"/>
-        {{usingPasskey?t('Подтвердите на устройстве…','Confirm on your device…'):t('Войти с passkey','Sign in with passkey')}}
+        {{usingPasskey?t('confirmOnYourDevice'):t('signInWithPasskey')}}
       </button>
-      <small>{{t('Windows Hello, Touch ID или ключ безопасности','Windows Hello, Touch ID or a security key')}}</small>
+      <small>{{t('windowsHelloTouchIdOrASecurityKey')}}</small>
     </div>
-    <RouterLink v-if="!register && !confirm && !twoFactor" to="/confirm" class="text-btn confirm-link"><MailCheck :size="16"/>{{ t('Подтвердить почту', 'Confirm email') }}</RouterLink>
+    <RouterLink v-if="!register && !confirm && !twoFactor" to="/confirm" class="text-btn confirm-link"><MailCheck :size="16"/>{{ t('confirmEmail') }}</RouterLink>
     <dialog ref="terms" class="panel">
       <div class="stack">
-        <span class="eyebrow">AEON · {{ t('Версия','Version') }} 1.0</span>
-        <h2>{{ t('Условия учебной платформы', 'Practice platform terms') }}</h2>
-        <p>{{ t('Для сделок и учебного вывода используйте только условные реквизиты и тестовые единицы. Не переводите реальные деньги.', 'Only use fictional payment details and practice units for deals and simulated withdrawals. Do not send real money.') }}</p>
-        <p>{{ t('Подписанные в расширении операции публичны в выбранной тестовой сети. Не вводите в AEON seed-фразу и приватные ключи.', 'Transactions signed in your extension are public on the selected test network. Never enter private keys or a seed phrase into AEON.') }}</p>
-        <p>{{ t('Платформа хранит данные профиля, переписку и историю операций. Для проверки профиля используйте вымышленное имя. Арбитр может просматривать спорные сделки и вложения.', 'AEON stores your profile, messages and activity. Use a fictional name for practice verification. Arbitrators can review disputed deals and attachments.') }}</p>
-        <button type="button" class="btn btn-primary" @click="terms?.close()">{{ t('Закрыть','Close') }}</button>
+        <span class="eyebrow">AEON · {{ t('version') }} 1.0</span>
+        <h2>{{ t('practicePlatformTerms') }}</h2>
+        <p>{{ t('onlyUseFictionalPaymentDetailsAndPracticeUnitsFor') }}</p>
+        <p>{{ t('transactionsSignedInYourExtensionArePublicOnThe') }}</p>
+        <p>{{ t('aeonStoresYourProfileMessagesAndActivityUseA') }}</p>
+        <button type="button" class="btn btn-primary" @click="terms?.close()">{{ t('close') }}</button>
       </div>
     </dialog>
     <div v-if="options.demo && !register && !confirm && !twoFactor" class="demo">
-      <div class="eyebrow">{{ t('Учебный вход','Demo access') }}</div>
+      <div class="eyebrow">{{ t('demoAccess') }}</div>
       <div class="row"><button v-for="name in accounts" :key="name" class="btn" :disabled="loading" @click="submit(name.toLowerCase())">{{ name }}</button></div>
     </div>
   </div>

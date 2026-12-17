@@ -2,31 +2,32 @@
 import { computed,ref,watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Gavel, RefreshCw, Search, ArrowUpRight } from 'lucide-vue-next'
-import { api,post,t,lang,notify,me } from '../api'
+import { api, post, notify, me } from '../api'
+import { t, lang } from '../i18n'
 import type {AssetInfo} from '../ethereum'
 
 type Row = Record<string,string|number|boolean|null>
 const route = useRoute()
 const tabs = computed<Record<string,string>>(()=>({
-  overview:t('Обзор','Overview'), users:t('Пользователи','Users'), kyc:t('Проверки','Reviews'),
-  offers:t('Объявления','Offers'), deals:t('Сделки','Deals'), ledger:t('Проводки','Ledger'),
-  risk:t('Метки риска','Risk labels'), audit:t('Аудит','Audit'), system:t('Система','System'), catalog:t('Справочники','Catalog')
+  overview:t('overview'), users:t('users'), kyc:t('reviews'),
+  offers:t('offers'), deals:t('deals'), ledger:t('ledger'),
+  risk:t('riskLabels'), audit:t('audit'), system:t('system'), catalog:t('catalog')
 }))
 const labels = computed<Record<string,string>>(()=>({
-  users:t('Пользователи','Users'),active:t('Активные','Active users'),wallets:t('Кошельки','Wallets'),
-  offers:t('Объявления','Offers'),deals:t('Сделки','Deals'),disputes:t('Споры','Disputes'),
-  locked:t('В резерве · ETH','Reserved · ETH'),pending:t('Ожидают проверки','Pending reviews'),
-  lastSync:t('Синхронизация Sepolia','Sepolia sync'), nickname:t('Пользователь','User'), email:'Email',
-  status:t('Статус','Status'), role:t('Роль','Role'), kycLevel:'KYC',name:t('Имя','Name'),country:t('Страна','Country'),
-  createdAt:t('Время','Time'),side:t('Сторона','Side'), price:t('Цена · ₽','Price · ₽'),availableAmount:t('Доступно · ETH','Available · ETH'),
-  seller:t('Продавец','Seller'),buyer:t('Покупатель','Buyer'), dealNumber:'№',amount:'ETH',fiatAmount:'RUB',
-  operation:t('Операция','Operation'),account:t('Счёт','Account'),balanceAfter:t('Остаток','Balance'),
-  address:t('Адрес','Address'),reason:t('Причина','Reason'),action:t('Событие','Event'),resourceId:'ID',
-  blockedReason:t('Причина','Reason'), accounts:t('Счета','Accounts'), mismatches:t('Расхождения','Mismatches'),
-  net:t('Сумма проводок','Net postings'), pendingMail:t('Очередь писем','Mail queue'), syncedAt:t('Последний опрос','Last sync'),
-  syncedBlock:t('Высота блока','Block height'),addresses:t('Адреса','Addresses'),runtime:'.NET',symbol:t('Актив','Asset'),
-  code:t('Сеть','Network'),decimals:t('Точность','Decimals'),isActive:t('Включён','Enabled'),
-  assetType:t('Тип актива','Asset type'),contractAddress:t('Контракт','Contract')
+  users:t('users'),active:t('activeUsers'),wallets:t('wallets'),
+  offers:t('offers'),deals:t('deals'),disputes:t('disputes'),
+  locked:t('reservedEth'),pending:t('pendingReviews'),
+  lastSync:t('sepoliaSync'), nickname:t('user'), email:'Email',
+  status:t('status'), role:t('role'), kycLevel:'KYC',name:t('name'),country:t('country'),
+  createdAt:t('time'),side:t('side'), price:t('price'),availableAmount:t('availableEth'),
+  seller:t('seller'),buyer:t('buyer'), dealNumber:'№',amount:'ETH',fiatAmount:'RUB',
+  operation:t('operation'),account:t('account'),balanceAfter:t('balance'),
+  address:t('address'),reason:t('reason'),action:t('event'),resourceId:'ID',
+  blockedReason:t('reason'), accounts:t('accounts'), mismatches:t('mismatches'),
+  net:t('netPostings'), pendingMail:t('mailQueue'), syncedAt:t('lastSync'),
+  syncedBlock:t('blockHeight'),addresses:t('addresses'),runtime:'.NET',symbol:t('asset'),
+  code:t('network'),decimals:t('decimals'),isActive:t('enabled'),
+  assetType:t('assetType'),contractAddress:t('contract')
 }))
 const section=computed(()=>route.path.split('/')[2]||'overview')
 const overview=ref<Row>({}), rows=ref<Row[]>([])
@@ -40,7 +41,7 @@ async function addToken(){
     const added=await post<{symbol:string;name:string;contractAddress:string}>('/admin/tokens',{contractAddress:tokenContract.value,networkId:tokenNetwork.value})
     tokenContract.value=''
     await load()
-    notify(t('Токен добавлен','Token added')+' · '+added.symbol+' · '+added.contractAddress)
+    notify(t('tokenAdded')+' · '+added.symbol+' · '+added.contractAddress)
   }catch(e){notify((e as Error).message,true)}
   finally{pending.value=false}
 }
@@ -48,7 +49,7 @@ const modal=ref<HTMLDialogElement>(), decision=ref<{url:string;approve:boolean;n
 const columns=computed(()=>Object.keys(rows.value[0]||{}).filter(key=>labels.value[key]))
 function format(key:string,v:Row[string]){
   if(v==null) return '—'
-  if(typeof v==='boolean')return v?t('Да','Yes'):t('Нет','No')
+  if(typeof v==='boolean')return v?t('yes'):t('no')
   if(key==='createdAt'||key==='lastSync'||key==='syncedAt')return new Date(v as string).toLocaleString(lang.value)
   if(typeof v==='number')return v.toLocaleString(lang.value,{maximumFractionDigits:8})
   return v
@@ -82,15 +83,15 @@ async function mutate(url:string,body:unknown){
     modal.value?.close()
     address.value=reason.value=''
     await load()
-    notify(t('Сохранено','Saved'))
+    notify(t('saved'))
   } catch(e){notify((e as Error).message,true)}
   finally{pending.value=false}
 }
 </script>
 <template>
   <section class="account ac-admin">
-    <div class="page-head"><h1 class="page-title">{{ t('Управление','Administration') }}</h1>
-      <button class="btn" :disabled="pending" @click="load"><RefreshCw :size="16"/>{{t('Обновить','Refresh')}}</button>
+    <div class="page-head"><h1 class="page-title">{{ t('administration') }}</h1>
+      <button class="btn" :disabled="pending" @click="load"><RefreshCw :size="16"/>{{t('refresh')}}</button>
     </div>
     <div class="ac-tabs"><RouterLink v-for="(label,key) in tabs" :key="key" :class="{active:key===section}" :to="'/admin/'+key">{{ label }}</RouterLink></div>
     <template v-if="['overview','system'].includes(section)">
@@ -98,40 +99,40 @@ async function mutate(url:string,body:unknown){
         <article class="panel" v-for="(value,key) in overview" :key="key"><small>{{labels[key]}}</small><strong :class="{'ac-date':key==='lastSync'}">{{format(key,value)}}</strong></article>
       </div>
       <div class="ac-grid">
-        <RouterLink class="panel ac-split" to="/p2p/deposits-admin"><ArrowUpRight/><b class="ac-grow">{{t('Учебные пополнения','Practice deposits')}}</b><ArrowUpRight/></RouterLink>
-        <RouterLink class="panel ac-split" to="/p2p/arbitration"><Gavel/><b class="ac-grow">{{t('Разобрать споры','Review disputes')}}</b><ArrowUpRight/></RouterLink>
-        <RouterLink class="panel ac-split" to="/p2p/withdrawals-admin"><ArrowUpRight/><b class="ac-grow">{{t('Заявки на вывод','Withdrawal requests')}}</b><ArrowUpRight/></RouterLink>
+        <RouterLink class="panel ac-split" to="/p2p/deposits-admin"><ArrowUpRight/><b class="ac-grow">{{t('practiceDeposits')}}</b><ArrowUpRight/></RouterLink>
+        <RouterLink class="panel ac-split" to="/p2p/arbitration"><Gavel/><b class="ac-grow">{{t('reviewDisputes')}}</b><ArrowUpRight/></RouterLink>
+        <RouterLink class="panel ac-split" to="/p2p/withdrawals-admin"><ArrowUpRight/><b class="ac-grow">{{t('withdrawalRequests')}}</b><ArrowUpRight/></RouterLink>
       </div>
     </template>
     <section v-else class="panel ac-flow">
       <form class="ac-flow" v-if="section==='catalog'" @submit.prevent="addToken">
-        <h2>{{t('Добавить ERC-20','Add ERC-20')}}</h2>
-        <p>{{t('Укажите контракт в выбранной тестовой сети. Сервер проверит сеть и прочитает название, тикер и точность из контракта.','Enter a contract on the selected test network. The server verifies the network and reads its name, symbol and decimals.')}}</p>
-        <label class="field">{{t('Сеть','Network')}}<select v-model="tokenNetwork" :disabled="pending"><option v-for="n in tokenNetworks" :key="n.networkId" :value="n.networkId">{{n.networkName}}</option></select></label>
+        <h2>{{t('addErc20')}}</h2>
+        <p>{{t('enterAContractOnTheSelectedTestNetworkThe')}}</p>
+        <label class="field">{{t('network')}}<select v-model="tokenNetwork" :disabled="pending"><option v-for="n in tokenNetworks" :key="n.networkId" :value="n.networkId">{{n.networkName}}</option></select></label>
         <div class="ac-split"><input v-model.trim="tokenContract" required placeholder="0x…" aria-label="ERC-20 contract" maxlength="42" pattern="0x[0-9a-fA-F]{40}"/>
-        <button class="btn" :disabled="pending">{{t('Проверить и добавить','Verify and add')}}</button></div>
+        <button class="btn" :disabled="pending">{{t('verifyAndAdd')}}</button></div>
       </form>
       <form class="ac-split" v-if="section==='users'" @submit.prevent="load">
-        <input v-model.trim="query" type="search" :placeholder="t('Имя или email','Nickname or email')"/>
-        <button class="btn" :disabled="pending"><Search :size="16"/>{{t('Поиск','Search')}}</button>
+        <input v-model.trim="query" type="search" :placeholder="t('nicknameOrEmail')"/>
+        <button class="btn" :disabled="pending"><Search :size="16"/>{{t('search')}}</button>
       </form>
       <form class="ac-split" v-if="section==='risk'" @submit.prevent="mutate('/admin/risk',{address,reason})">
         <input required v-model.trim="address" placeholder="0x…" pattern="0x[0-9a-fA-F]{40}"/>
-        <input required v-model.trim="reason" :placeholder="t('Причина','Reason')" maxlength="300"/>
-        <button class="btn" :disabled="pending">{{t('Отметить','Flag')}}</button>
+        <input required v-model.trim="reason" :placeholder="t('reason')" maxlength="300"/>
+        <button class="btn" :disabled="pending">{{t('flag')}}</button>
       </form>
-      <div v-if="!rows.length" class="ac-empty">{{pending?t('Загрузка…','Loading…'):t('Нет записей','No records')}}</div>
+      <div v-if="!rows.length" class="ac-empty">{{pending?t('loading'):t('noRecords')}}</div>
       <div v-else class="table-wrap">
         <table>
           <thead><tr><th v-for="k in columns" :key="k">{{labels[k]}}</th><th v-if="['kyc','users','offers','risk','catalog'].includes(section)"></th></tr></thead>
           <tbody><tr v-for="(row,i) in rows" :key="i">
             <td v-for="k in columns" :key="k"><span :class="{badge:k==='status'}">{{format(k,row[k])}}</span></td>
-            <td v-if="section==='kyc' && row.userId!==me?.userId"><div class="row"><button class="btn" @click="openDecision(row,true)">{{t('Принять','Approve')}}</button><button class="btn btn-danger" @click="openDecision(row,false)">{{t('Отклонить','Reject')}}</button></div></td>
+            <td v-if="section==='kyc' && row.userId!==me?.userId"><div class="row"><button class="btn" @click="openDecision(row,true)">{{t('approve')}}</button><button class="btn btn-danger" @click="openDecision(row,false)">{{t('reject')}}</button></div></td>
             <td v-if="(section==='users' && row.role!=='ADMIN' && ['ACTIVE','BLOCKED'].includes(String(row.status))) || (section==='offers' && row.status!=='CLOSED')">
-              <button class="btn" @click="openDecision(row,row.status==='BLOCKED')">{{row.status==='BLOCKED'?t('Разблокировать','Unblock'):t('Заблокировать','Block')}}</button>
+              <button class="btn" @click="openDecision(row,row.status==='BLOCKED')">{{row.status==='BLOCKED'?t('unblock'):t('block')}}</button>
             </td>
-            <td v-if="section==='risk'"><button class="btn" :disabled="pending" @click="mutate('/admin/risk',{address:row.address,reason:null})">{{t('Снять','Remove')}}</button></td>
-            <td v-if="section==='catalog'"><button class="btn" :disabled="pending" @click="mutate('/admin/catalog/'+row.assetId,{approve:!row.isActive})">{{row.isActive?t('Скрыть','Hide'):t('Показать','Show')}}</button></td>
+            <td v-if="section==='risk'"><button class="btn" :disabled="pending" @click="mutate('/admin/risk',{address:row.address,reason:null})">{{t('remove')}}</button></td>
+            <td v-if="section==='catalog'"><button class="btn" :disabled="pending" @click="mutate('/admin/catalog/'+row.assetId,{approve:!row.isActive})">{{row.isActive?t('hide'):t('show')}}</button></td>
           </tr></tbody>
         </table>
       </div>
@@ -139,9 +140,9 @@ async function mutate(url:string,body:unknown){
     <dialog ref="modal" class="panel">
       <form class="ac-flow" v-if="decision" @submit.prevent="mutate(decision.url,{approve:decision.approve,reason:reason||null})">
         <h2>{{tabs[section]}} · {{decision.name}}</h2>
-        <p>{{decision.approve?t('Подтвердите одобрение или снятие ограничения.','Confirm approval or removal of the restriction.'):t('Укажите причину. Её увидит пользователь.','Provide a reason. The user will see it.')}}</p>
+        <p>{{decision.approve?t('confirmApprovalOrRemovalOfTheRestriction'):t('provideAReasonTheUserWillSeeIt')}}</p>
         <textarea v-if="!decision.approve" required maxlength="300" v-model.trim="reason" rows="3"></textarea>
-        <div class="row"><button class="btn btn-primary" :disabled="pending">{{t('Подтвердить','Confirm')}}</button><button type="button" class="btn" @click="modal?.close()">{{t('Отмена','Cancel')}}</button></div>
+        <div class="row"><button class="btn btn-primary" :disabled="pending">{{t('confirm')}}</button><button type="button" class="btn" @click="modal?.close()">{{t('cancel')}}</button></div>
       </form>
     </dialog>
   </section>
