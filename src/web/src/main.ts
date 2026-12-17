@@ -2,6 +2,8 @@ import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import App from './App.vue'
 import { i18n } from './i18n'
+import { VueQueryPlugin } from '@tanstack/vue-query'
+import { queryClient } from './queryClient'
 import { hasSession, me, notify, refreshMe } from './api'
 import { t } from './i18n'
 import './styles.css'
@@ -41,4 +43,4 @@ router.beforeEach(async to => {
   }
 })
 
-createApp(App).use(i18n).use(router).mount('#app')
+createApp(App).use(i18n).use(VueQueryPlugin, { queryClient }).use(router).mount('#app')

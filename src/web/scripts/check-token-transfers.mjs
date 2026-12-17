@@ -5,10 +5,10 @@ import ts from 'typescript'
 // Compile the production helper with only its UI API dependency replaced.
 // The provider below is in-memory and cannot submit a network transaction.
 let source=await readFile(new URL('../src/ethereum.ts',import.meta.url),'utf8')
-for(const name of ['@noble/hashes/sha3.js','@noble/hashes/utils.js'])
-  source=source.replaceAll("'"+name+"'","'"+import.meta.resolve(name)+"'")
-source=source.replace("import { notify, post, t } from './api'",
-  "const notify=()=>{}; const post=()=>{throw new Error('Unexpected API request')}; const t=(_ru,en)=>en;")
+source=source.replace("from 'viem'", "from '"+import.meta.resolve('viem')+"'")
+source=source.replace("import { notify, post } from './api'", "const notify=()=>{}; const post=()=>{throw new Error('Unexpected API request')};")
+const messages=JSON.parse(await readFile(new URL('../src/locales/en.json',import.meta.url),'utf8'))
+source=source.replace("import { t } from './i18n'", 'const messages='+JSON.stringify(messages)+'; const t=(key,values={})=>(messages[key]??key).replace(/\\{(\\w+)\\}/g,(_,name)=>String(values[name]??name));')
 const javascript=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText
 const eth=await import('data:text/javascript;base64,'+Buffer.from(javascript).toString('base64'))
 for(let decimals=0;decimals<=18;decimals++){

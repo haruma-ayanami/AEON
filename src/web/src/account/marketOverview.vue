@@ -3,6 +3,7 @@ import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
 import {ChartNoAxesCombined, CircleAlert, Clock3, RefreshCw, WalletCards} from 'lucide-vue-next'
 import { api } from '../api'
 import { lang, t } from '../i18n'
+import TimeSeriesChart from '../components/TimeSeriesChart.vue'
 import type {Currency,Quotes,Portfolio,QuoteHistory,MarketSummary} from './marketTypes'
 import './marketOverview.css'
 
@@ -19,12 +20,6 @@ const total=computed(()=>!portfolio.value?.positions.length?null:currency.value=
 const points=computed(()=>(history.value?.points??[]).filter(p=>
   Number.isFinite(Number(currency.value==='USD'?p.usd:p.rub))&&Number(currency.value==='USD'?p.usd:p.rub)>0))
 const sampleValue=(i:number)=>Number(currency.value==='USD'?points.value[i].usd:points.value[i].rub)
-const chartMin=computed(()=>Math.min(...points.value.map((_,i)=>sampleValue(i))))
-const chartMax=computed(()=>Math.max(...points.value.map((_,i)=>sampleValue(i))))
-const spread=computed(()=>Math.max(chartMax.value-chartMin.value,chartMax.value*.002,1e-10))
-const x=(i:number)=>points.value.length===1?400:i*800/(points.value.length-1)
-const y=(i:number)=>178-(sampleValue(i)-chartMin.value+spread.value*.1)/spread.value*140
-const line=computed(()=>points.value.map((_,i)=>(i?'L':'M')+x(i)+' '+y(i)).join(' '))
 const sampleIndex=computed(()=>cursor.value>=0?Math.min(cursor.value,points.value.length-1):points.value.length-1)
 const sample=computed(()=>points.value[sampleIndex.value])
 const samplePrice=computed(()=>sample.value?(currency.value==='USD'?sample.value.usd:sample.value.rub):null)
@@ -99,10 +94,7 @@ async function loadHistory(){
   }catch(e){if(version===historyRevision)historyError.value=(e as Error).message}
   finally{if(version===historyRevision)historyLoading.value=false}
 }
-function track(e:PointerEvent){
-  const rect=(e.currentTarget as SVGSVGElement).getBoundingClientRect()
-  cursor.value=Math.max(0,Math.min(points.value.length-1,Math.round((e.clientX-rect.left)/rect.width*(points.value.length-1))))
-}
+
 watch([selected,days],loadHistory)
 let poll=0
 onMounted(()=>{
@@ -142,12 +134,7 @@ onUnmounted(()=>{revision++;historyRevision++;clearInterval(poll)})
         <div v-else-if="historyLoading" class="mo-empty" role="status">{{t('loadingHistory')}}</div>
         <template v-else-if="points.length">
           <div class="ac-split"><strong>{{money(samplePrice??current)}}</strong><small>{{when(sample?.at)}}</small></div>
-          <svg viewBox="0 0 800 200" preserveAspectRatio="none" class="mo-chart" @pointermove="track" @pointerleave="cursor=-1" role="img" :aria-label="t('collectedPriceHistory')">
-            <defs><linearGradient id="mo-price-fill" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
-            <line v-for="n in 4" :key="n" x1="0" x2="800" :y1="n*40" :y2="n*40" stroke="var(--line)" stroke-dasharray="4 5"/>
-            <template v-if="points.length>1"><path :d="line+' L800 195 L0 195 Z'" fill="url(#mo-price-fill)"/><path :d="line" stroke="currentColor" vector-effect="non-scaling-stroke" stroke-width="2.5" fill="none"/></template>
-            <circle :cx="x(sampleIndex)" :cy="y(sampleIndex)" r="4" fill="currentColor" vector-effect="non-scaling-stroke"/>
-          </svg>
+          <TimeSeriesChart :points="points.map((point,index) => ({label:when(point.at),value:sampleValue(index)}))" :label="t('collectedPriceHistory')" />
           <input v-if="points.length>1" type="range" min="0" :max="points.length-1" :value="sampleIndex" @input="cursor=Number(($event.target as HTMLInputElement).value)" :aria-label="t('selectObservation')"/>
           <div class="ac-split"><small>{{when(points[0].at)}}</small><small>{{when(points.at(-1)?.at)}}</small></div>
           <small>{{t('collectedObservationsOnly')}} · {{points.length}}</small>

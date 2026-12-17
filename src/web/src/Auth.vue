@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useForm } from 'vee-validate'
+import { z } from 'zod'
 import { AlertCircle, ArrowRight, Eye, EyeOff, Fingerprint, LoaderCircle, MailCheck, ShieldCheck } from 'lucide-vue-next'
 import { api, ApiError, notify, post, signIn, type TokenPair } from './api'
 import { t } from './i18n'
@@ -26,12 +28,7 @@ async function finishLogin(){
   const next=route.query.next
   await router.replace(typeof next==='string' && /^\/[a-z]/.test(next)?next:'/wallet')
 }
-const email = ref('')
-const nickname = ref('')
-const password = ref('')
 const visible = ref(false)
-const code = ref('')
-const token = ref('')
 const twoFactor = ref(false)
 const error = ref('')
 const resend = ref(false)
@@ -39,6 +36,27 @@ const accounts = ['Alice', 'Bob', 'Admin']
 const terms = ref<HTMLDialogElement>()
 const acceptedTerms = ref(false)
 const recovery = ref(false)
+const { defineField, validate, errors, setErrors } = useForm({
+  initialValues: { email: '', nickname: '', password: '', code: '', token: '' },
+  validationSchema: computed(() => {
+    if (confirm.value && !resend.value) return {
+      token: (value: unknown) => z.string().trim().min(1).max(1024).safeParse(value).success || t('invalidOrExpiredCode'),
+    }
+    if (twoFactor.value) return {
+      code: (value: unknown) => z.string().regex(/^(\d{6}|[0-9a-f]{5}(-[0-9a-f]{5}){3})$/i).safeParse(value).success || t('invalidCodeOrCredentials'),
+    }
+    return {
+      email: (value: unknown) => z.email().max(254).safeParse(value).success || t('checkYourEmail'),
+      password: (value: unknown) => z.string().min(register.value ? 12 : 1).max(128).safeParse(value).success || t('atLeast12Characters'),
+      ...(register.value ? { nickname: (value: unknown) => z.string().regex(/^[a-z0-9_]{3,32}$/i).safeParse(value).success || t('332LettersNumbersOrUnderscores') } : {}),
+    }
+  }),
+})
+const [email] = defineField('email')
+const [nickname] = defineField('nickname')
+const [password] = defineField('password')
+const [code] = defineField('code')
+const [token] = defineField('token')
 const Security = defineAsyncComponent(async () => {
   await import('./account/account.css')
   return import('./account/Security.vue')
@@ -55,6 +73,7 @@ onMounted(async () => {
   catch (e) { error.value = (e as Error).message }
 })
 watch(() => route.path, () => {
+  setErrors({})
   twoFactor.value = visible.value = resend.value = false
   acceptedTerms.value = recovery.value = false
   error.value = token.value = code.value = ''
@@ -69,6 +88,7 @@ async function login(account?: string) {
 }
 async function submit(account?: string) {
   if (loading.value) return
+  if (!account && !(await validate()).valid) return
   loading.value = true
   error.value = ''
   try {
@@ -120,6 +140,7 @@ async function submit(account?: string) {
     </p>
     <form class="stack" :aria-busy="loading" @submit.prevent="submit()">
       <div v-if="error" class="alert" role="alert"><AlertCircle :size="18"/>{{ error }}</div>
+      <p v-for="(message,field) in errors" :key="field" class="alert" role="alert">{{ message }}</p>
       <label v-if="register" class="field">{{ t('nickname') }}
         <input v-model.trim="nickname" autocomplete="nickname" required maxlength="32" pattern="[a-zA-Z0-9_]{3,32}" placeholder="alex_24"/>
         <small>{{ t('332LettersNumbersOrUnderscores') }}</small>

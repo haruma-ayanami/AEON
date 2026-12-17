@@ -1,4 +1,4 @@
-import { computed, ref, onBeforeUnmount, watch } from 'vue'
+import { computed } from 'vue'
 import { api, ApiError, me, post } from '../api'
 import { lang, t } from '../i18n'
 
@@ -81,56 +81,4 @@ export function idempotentAction<T = void>() {
   }
 }
 
-// Only the most recent response may update a list after changing filters or routes.
-export function useList<T>(path:() => string) {
-  const items = ref<T[]>([]) as import('vue').Ref<T[]>
-  const loading = ref(false)
-  const more = ref(false)
-  const extending = ref(false)
-  const error = ref('')
-  let version = 0
-  let timer:ReturnType<typeof setTimeout>
-  async function reload(silent = false, extend = false) {
-    clearTimeout(timer)
-    const current = ++version
-    if (!silent) loading.value = true
-    extending.value = extend
-    try {
-      const base = path()
-      const wanted = extend ? items.value.length + 25 : Math.max(25, items.value.length)
-      const result:T[] = []
-      while (result.length <= wanted) {
-        const limit = Math.min(200, wanted + 1 - result.length)
-        const chunk = await api<T[]>(base + (base.includes('?') ? '&' : '?') + 'offset=' + result.length + '&limit=' + limit)
-        if (version !== current) return
-        result.push(...chunk)
-        if (chunk.length < limit) break
-      }
-      if (current === version) {
-        more.value = result.length > wanted
-        items.value = result.slice(0, wanted)
-        error.value = ''
-      }
-    } catch (e) {
-      if (current === version) error.value = errorText(e)
-    } finally {
-      if (current === version) {
-        loading.value = false
-        extending.value = false
-      }
-    }
-  }
-  watch(path, () => {
-    ++version
-    items.value = []
-    more.value = false
-    clearTimeout(timer)
-    loading.value = true
-    timer = setTimeout(() => reload(), 180)
-  }, {immediate:true})
-  const interval = setInterval(() => {
-    if (!document.hidden && !loading.value && !extending.value) void reload(true)
-  }, 30000)
-  onBeforeUnmount(() => { ++version; clearTimeout(timer); clearInterval(interval) })
-  return { items, loading, error, reload, more, extending, loadMore:() => reload(true, true) }
-}
+export { usePagedList as useList } from './usePagedList'

@@ -45,7 +45,7 @@ function open() {
 }
 function key(event:KeyboardEvent) {
   if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
-      document.querySelector('dialog[open]') || (event.target as Element)?.closest('input,textarea,select,[contenteditable]')) return
+      document.querySelector('dialog[open], [role="dialog"][data-state="open"]') || (event.target as Element)?.closest('input,textarea,select,[contenteditable]')) return
   if (event.key === '/' || event.code === 'Slash') {
     event.preventDefault()
     open()

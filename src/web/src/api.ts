@@ -1,5 +1,6 @@
 import { ref, watch } from 'vue'
 import { t } from './i18n'
+import { queryClient } from './queryClient'
 import { tokenPairSchema, type TokenPair } from './validation'
 export type { TokenPair } from './validation'
 export { lang, t } from './i18n'
@@ -17,6 +18,7 @@ export interface Profile {
 }
 
 export const me = ref<Profile | null>(null)
+watch(() => me.value?.userId, () => queryClient.clear(), { flush: 'sync' })
 export const theme = ref<'dark' | 'light'>(localStorage.getItem('aeon.theme') === 'light' ? 'light' : 'dark')
 watch(theme, value => {
   localStorage.setItem('aeon.theme', value)

@@ -1,5 +1,4 @@
-import { keccak_256 } from '@noble/hashes/sha3.js'
-import { bytesToHex } from '@noble/hashes/utils.js'
+import { encodeFunctionData, erc20Abi, getAddress, isAddress, parseUnits as parseViemUnits, formatUnits as formatViemUnits, stringToHex, type Address } from 'viem'
 import { notify, post } from './api'
 import { t } from './i18n'
 
@@ -53,12 +52,10 @@ export function parseUnits(value: string, decimals=18) {
       !/^\d{1,20}([.,]\d{1,18})?$/.test(value)) throw new Error(t('checkTheAssetAmount'))
   const [whole, fraction = ''] = value.split(/[.,]/)
   if(fraction.length>decimals)throw new Error(t('tooManyDecimalPlacesAllowed', {decimals}))
-  return BigInt(whole) * 10n**BigInt(decimals) + BigInt(fraction.padEnd(decimals, '0')||'0')
+  return parseViemUnits(value.replace(',', '.'), decimals)
 }
 export function formatUnits(units: bigint, precision=18) {
-  const scale=10n**BigInt(precision)
-  const decimals = precision ? (units % scale).toString().padStart(precision, '0').replace(/0+$/, '') : ''
-  return (units / scale).toString() + (decimals ? '.' + decimals : '')
+  return formatViemUnits(units, precision)
 }
 export const toWei=(value:string)=>parseUnits(value)
 export const ether=(value:bigint)=>formatUnits(value)
@@ -72,13 +69,10 @@ export function checkedAddress(value: string) {
   if (!/^0x[0-9a-f]{40}$/i.test(value) || /^0+$/.test(hex)) {
     throw new Error(t('enterAValidEthereumAddress'))
   }
-  const lower = hex.toLowerCase()
-  const hash = bytesToHex(keccak_256(new TextEncoder().encode(lower)))
-  const checksum = Array.from(lower, (digit, i) => parseInt(hash[i], 16) >= 8 ? digit.toUpperCase() : digit).join('')
-  if (hex !== lower && hex !== hex.toUpperCase() && hex !== checksum) {
+  if (!isAddress(value, { strict: true })) {
     throw new Error(t('theAddressChecksumDoesNotMatch'))
   }
-  return '0x' + checksum
+  return getAddress(value)
 }
 
 async function connection(expected?: string, switchNetwork = true, chainId=networkChain(nativeAsset)) {
@@ -108,7 +102,7 @@ export async function linkAddress(walletId: string,network:AssetInfo=nativeAsset
   const { provider, address } = await connection(undefined,true,networkChain(network))
   const path = '/wallets/' + walletId + '/addresses'
   const challenge = await post<{ message: string; token: string }>(path + '/challenge', { address })
-  const hex = '0x' + bytesToHex(new TextEncoder().encode(challenge.message))
+  const hex = stringToHex(challenge.message)
   const signature = await provider.request<string>({ method: 'personal_sign', params: [hex, address] })
   return post<AddressInfo>(path, { signature, token: challenge.token })
 }
@@ -125,7 +119,7 @@ export async function previewTransfer(sender: string, recipient: string, amount:
     throw new Error(t('missingTokenContract'))
   const tx = token
     ? {from:sender,to:checkedAddress(asset.contractAddress!),value:'0x0',chainId,
-        data:'0xa9059cbb'+to.slice(2).toLowerCase().padStart(64,'0')+wei.toString(16).padStart(64,'0')}
+        data:encodeFunctionData({abi:erc20Abi,functionName:'transfer',args:[to as Address,wei]})}
     : { from: sender, to, value: '0x' + wei.toString(16), chainId, data:'0x' }
   const [gas, price, balance] = await Promise.all([
     provider.request<string>({ method: 'eth_estimateGas', params: [tx] }),
@@ -135,7 +129,7 @@ export async function previewTransfer(sender: string, recipient: string, amount:
   const fee = BigInt(gas) * BigInt(price)
   if ((token?0n:wei) + fee > BigInt(balance)) throw new Error(t('insufficientNativeBalanceIncludingFeesSymbol', {symbol:asset.nativeSymbol}))
   if(token) {
-    const raw=await provider.request<string>({method:'eth_call',params:[{to:tx.to,data:'0x70a08231'+sender.slice(2).toLowerCase().padStart(64,'0')},'pending']})
+    const raw=await provider.request<string>({method:'eth_call',params:[{to:tx.to,data:encodeFunctionData({abi:erc20Abi,functionName:'balanceOf',args:[sender as Address]})},'pending']})
     if(!/^0x[0-9a-fA-F]{64}$/.test(raw))throw new Error(t('unableToReadTheTokenBalance'))
     if(wei>BigInt(raw))throw new Error(t('insufficientTokenBalance'))
   }

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useForm } from 'vee-validate'
+import { z } from 'zod'
 import PaymentDetails from './PaymentDetails.vue'
 import { Clock3, ShieldCheck } from 'lucide-vue-next'
 import { api, me, notify } from '../api'
@@ -8,31 +10,48 @@ import { t } from '../i18n'
 import { errorText, eth, idempotentAction, methods, quote, rub, type Funds, type Method, type Side } from './trading'
 
 const props = defineProps<{ funds?:Funds; offerId?:string }>()
-const form = reactive({
+const initialValues = {
   side:'SELL' as Side, price:'' as number|'', totalAmount:'' as number|'',
   minOrderFiat:'' as number|'', maxOrderFiat:'' as number|'',
   method:'SBP' as Method, paymentWindowMin:15, terms:'', details:''
+}
+type OfferForm = typeof initialValues
+const { defineField, setValues, handleSubmit, errors, isSubmitting } = useForm<OfferForm>({
+  initialValues,
+  validationSchema: computed(() => ({
+    price: (value: unknown) => z.number().positive().max(1e9).safeParse(value).success || t('checkTheAssetAmount'),
+    totalAmount: (value: unknown) => z.number().positive().max(1e6).safeParse(value).success || t('checkTheAssetAmount'),
+    minOrderFiat: (value: unknown) => z.number().positive().safeParse(value).success || t('checkTheAssetAmount'),
+    maxOrderFiat: (value: unknown) => z.number().positive().safeParse(value).success || t('checkTheAssetAmount'),
+  })),
+})
+const form = reactive({
+  side: defineField('side')[0], price: defineField('price')[0], totalAmount: defineField('totalAmount')[0],
+  minOrderFiat: defineField('minOrderFiat')[0], maxOrderFiat: defineField('maxOrderFiat')[0],
+  method: defineField('method')[0], paymentWindowMin: defineField('paymentWindowMin')[0],
+  terms: defineField('terms')[0], details: defineField('details')[0],
 })
 const total = computed(() => quote(+form.totalAmount, +form.price))
 const insufficient = computed(() => form.side === 'SELL' && +form.totalAmount > (props.funds?.available ?? 0))
 const invalid = computed(() => +form.maxOrderFiat < +form.minOrderFiat || +form.maxOrderFiat > total.value)
 const router = useRouter()
 const error = ref('')
-const busy = ref(false)
+const loading = ref(false)
+const busy = computed(() => loading.value || isSubmitting.value)
 const create = idempotentAction()
 onMounted(async()=>{
   if(!props.offerId)return
-  busy.value=true
+  loading.value=true
   try{
     const saved=await api<typeof form & {status:string}>('/p2p/offers/'+props.offerId)
     if(!['ACTIVE','PAUSED'].includes(saved.status))throw new Error(t('thisOfferCannotBeEdited'))
-    Object.assign(form,saved)
+    setValues(saved)
   }catch(e){error.value=errorText(e)}
-  finally{busy.value=false}
+  finally{loading.value=false}
 })
-async function publish() {
-  if (busy.value || insufficient.value || invalid.value) return
-  busy.value = true
+const publish = handleSubmit(async () => {
+  if (loading.value || insufficient.value || invalid.value) return
+
   error.value = ''
   try {
     await create(props.offerId?'/p2p/offers/'+props.offerId+'/replace':'/p2p/offers',
@@ -42,8 +61,8 @@ async function publish() {
     notify(t('offerPublished'))
     await router.push('/p2p/offers')
   } catch (e) { error.value = errorText(e) }
-  finally { busy.value = false }
-}
+
+})
 </script>
 
 <template>
@@ -104,7 +123,7 @@ async function publish() {
       <div class="p-between"><span class="p-method">{{ methods[form.method] }}</span><span class="p-time"><Clock3/> {{ form.paymentWindowMin }} {{ t('min') }}</span></div>
       <p v-if="form.terms" class="p-text">{{ form.terms }}</p>
       <p class="p-note p-row"><ShieldCheck/> {{ t('sellerFundsWillBeReservedWhenADealOpens') }}</p>
-      <div v-if="error" role="alert" class="p-bad">{{ error }}</div>
+      <p v-for="(message,field) in errors" :key="field" role="alert" class="p-bad">{{ message }}</p><div v-if="error" role="alert" class="p-bad">{{ error }}</div>
       <button class="p-btn p-primary" :disabled="busy || insufficient || (invalid && !!form.maxOrderFiat) || (form.side === 'SELL' && !form.details)">{{ t('publish') }}</button>
       <RouterLink class="p-btn" to="/p2p/offers">{{ t('cancel2') }}</RouterLink>
     </aside>
